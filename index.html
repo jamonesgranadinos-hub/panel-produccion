@@ -322,7 +322,7 @@ function drawBoard(){pintaBoard();encaja()}
 function pintaBoard(){
   const s=D.tareas.find(x=>x.n===sec);
   if(!s){
-    sec=null;$('hint').textContent='Toca una sección para ver quién está y apuntarte.';
+    sec=null;$('hint').textContent=D.jorFallo?'⚠ La jornada no se está guardando en Recursos Humanos desde las '+hm(D.jorFallo)+'. No se pierde: se enviará sola. Avisad a la oficina.':'Toca una sección para ver quién está y apuntarte.';
     const lib=D.abierto?D.personas.filter(p=>libre(p.id)):[];
     $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n);
       const fp=(D.faltaParte||[]).includes(x.n);
@@ -362,7 +362,7 @@ function pickName(s,u){
   const tie=esTie(s),gente=tie?D.tienda||[]:D.personas;
   if(!tie&&!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
   const tar=u?s+' › '+u:s,sel=new Set(),aqui=id=>{const c=open(id);return !!c&&c.sec===s&&(c.sub||null)===(u||null)};
-  show(tar+': ¿quién?',`${tie?`<p class="note" style="margin-top:0">${gente.length?'Al apuntarse se <b>ficha la entrada</b> en el registro horario. Al irse, hay que tocar el nombre y pulsar «Salgo».':'Hoy no hay nadie disponible para Tienda.'}</p>`:''}<div class="names">${gente.map(p=>{const c=open(p.id),h=aqui(p.id);
+  show(tar+': ¿quién?',`${tie?`<p class="note" style="margin-top:0">${gente.length?'Al apuntarse se <b>ficha la entrada</b> en el registro de jornada. Al irse, hay que tocar el nombre y pulsar «Salgo».':'Hoy no hay nadie disponible para Tienda.'}</p>`:''}<div class="names">${gente.map(p=>{const c=open(p.id),h=aqui(p.id);
     return`<button data-id="${esc(p.id)}" aria-pressed="false"${h?' class="here" disabled':c?.viaje?' class="viaja" disabled':''}>${esc(p.c)}<small>${c?.viaje?'De viaje':c?esc(c.sub||c.sec):tie?'Sin fichar':PA}</small></button>`}).join('')}</div>
    <div class="row pkbar"><button class="big" id="pkOk"></button></div>`);
   const pinta=()=>{$('dB').querySelectorAll('[data-id]').forEach(b=>{const on=sel.has(b.dataset.id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});
@@ -378,7 +378,7 @@ function pickName(s,u){
 }
 function personMenu(id){
   const c=open(id);
-  show(pname(id),`<p>Ahora en <b>${esc(c?key(c):'ninguna tarea')}</b>${c?' desde las '+hm(c.desde):''}.</p>${deTie(id)?'<p class="note">Con «Salgo» se ficha la salida en el registro horario.</p>':''}
+  show(pname(id),`<p>Ahora en <b>${esc(c?key(c):'ninguna tarea')}</b>${c?' desde las '+hm(c.desde):''}.</p>${c?'<p class="note">«Salgo» es para irse de verdad: queda como hora de salida en el registro de jornada.</p>':''}
    <div class="row"><button class="big" id="out">Salgo</button>${person(id)?'<button id="chg">Cambiar de tarea</button>':''}</div>`);
   $('dB').onclick=e=>{
     if(e.target.id==='out')act('salir',{p:id},pname(id)+' ha salido',()=>dlg.close());
