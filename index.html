@@ -123,15 +123,13 @@ td.wrap{white-space:normal;min-width:240px}
 .fp{display:inline-block;background:#D97706;color:#fff;font:700 15px var(--texto);padding:4px 12px;border-radius:999px;align-self:flex-start}
 .pcs.falta{background:#FFF1D6;outline:2px solid #D97706}
 .pcs .fp{flex-basis:100%;flex-grow:0}
-.task.porasig{border-style:dashed;background:#FAFAFD}
 .back #repBtn{margin-left:auto;min-height:52px}
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .chk label{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .chk input{width:22px;height:22px}
 table.prop td,table.prop th{text-align:left;white-space:normal}
 table.prop tbody tr:last-child td{font-weight:400}
-.board>.task.porasig{margin-bottom:18px;min-height:0}
-.chk label small{font-weight:400;color:var(--mut);font-size:14px;margin-left:auto}
+.board>.chk label small{font-weight:400;color:var(--mut);font-size:14px;margin-left:auto}
 .aviso2{background:#FFF1D6;border:2px solid #D97706;border-radius:12px;padding:10px 14px;font-weight:700;color:#7A4100;margin:0 0 12px}
 table.prop select,#manR{width:100%;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
 #manR{margin-bottom:8px}
@@ -141,6 +139,14 @@ tr.subt td{color:var(--mut);font-style:italic}
 .pcs .pbtns{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .pcs .pbtns button{min-height:56px}
 .note.err{color:#B42318;font-weight:600}
+.names button.sel{background:var(--brand);border-color:var(--brand);color:#fff}.names button.sel small{color:#fff}
+.pkbar{position:sticky;bottom:0;background:#fff;padding:12px 0 4px}.pkbar button{width:100%;min-height:60px}
+.row+.names{margin-top:14px}dialog #dT{min-width:0;flex:1}dialog #dT~button,dialog #dT+form,dialog form button{flex:none}
+.porasig{margin-top:18px;padding:16px 18px;border:1px dashed #B9B9CC;border-radius:16px;background:#FAFAFD}.porasig>b{display:block;font-size:20px;margin-bottom:12px}.porasig>b span{margin-left:10px;color:#5b5b70}.porasig .chip{border:2px solid var(--brand);background:#fff;color:var(--brand);font-family:inherit}
+.cams small,.cmt small{display:block;font-weight:500;font-size:14px;opacity:.8}.cams button:disabled{opacity:.45}
+.cml{border:1px solid #D9D9E4;border-radius:14px;padding:12px 14px;margin-top:12px}.cmh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;margin-bottom:6px}
+.cmt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.cmt button{min-width:76px;text-align:center}
+#dB button.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
 </style>
 </head>
 <body>
@@ -263,6 +269,8 @@ const ger=()=>!!TOK,PA='Por asignar';
 const person=id=>D.personas.find(p=>p.id===id);
 const pname=id=>person(id)?.c||'(ya no está en la lista)';
 const open=id=>D.abiertos.find(e=>e.p===id);
+// Sin tarea: no está apuntado en ninguna (los registros antiguos de «Por asignar» cuentan igual).
+const libre=id=>{const c=open(id);return !c||c.sec===PA};
 const key=e=>e.sub?e.sec+' › '+e.sub:e.sec;
 const count=(s,u)=>D.abiertos.filter(e=>e.sec===s&&(u===undefined||(e.sub||null)===u)).length;
 const tipoC=t=>t&&/añejo/i.test(t)?' (añejo)':'';
@@ -292,10 +300,10 @@ function drawBoard(){
   const s=D.tareas.find(x=>x.n===sec);
   if(!s){
     sec=null;$('hint').textContent='Toca una sección para ver quién está y apuntarte.';
-    const np=count(PA);
-    $('board').innerHTML=`<div class="task porasig" role="button" tabindex="0" data-s="${PA}"><b>Por asignar<span>${np?np+(np===1?' persona':' personas'):''}</span></b><div class="ppl">${chips(PA,null)}<span class="add">+ acabo de llegar: apuntarme aquí</span></div></div><div class="tiles">${D.tareas.map(x=>{const n=count(x.n),names=D.abiertos.filter(e=>e.sec===x.n).map(e=>pname(e.p));
+    const lib=D.abierto?D.personas.filter(p=>libre(p.id)):[];
+    $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n),names=D.abiertos.filter(e=>e.sec===x.n).map(e=>pname(e.p));
       const fp=(D.faltaParte||[]).includes(x.n);
-      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div><p>${names.length?esc(names.join(', ')):'Nadie ahora'}</p></div></button>`}).join('')}</div>`;
+      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div><p>${names.length?esc(names.join(', ')):'Nadie ahora'}</p></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
     return;
   }
   $('hint').textContent='Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
@@ -309,9 +317,11 @@ function drawBoard(){
   const lots=s.pcs==='lote'&&lotesDe(s.n).length?`<span class="lots">${lotesDe(s.n).map(m=>`Lote ${esc(m.lote)}${tipoC(m.tipo)}: ${lotePcs(m)}`).join(' · ')}</span>`:'';
   const fp=(D.faltaParte||[]).includes(s.n);
   const pc=s.pcs?`<div class="pcs${fp?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(s.n.toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
+  const cm=s.cam?(D.camaras||[]):[];
+  const camH=s.cam?`<div class="pcs"><span>Cámaras de hoy: <strong>${cm.length||'—'}</strong></span><div class="pbtns"><button class="big" id="camBtn">Vaciar cámara y mover a</button></div></div>${cm.length?`<div class="obs"><div class="obsH"><b>Movido hoy</b></div><ul>${cm.map(m=>`<li><span class="oh">${esc(m.h)}</span> <b>${esc(m.de)} → ${esc(m.a)}</b> · ${nf(m.n)} piezas${m.vacia?' · cámara vacía':''} <button class="oq" data-camq="${esc(m.id)}" aria-label="Quitar movimiento">Quitar</button><br><small class="note">Lotes ${esc(m.det)}</small></li>`).join('')}</ul></div>`:''}`:'';
   const ob=(D.obs||[]).filter(o=>o.sec===s.n);
   const obs=`<div class="obs"><div class="obsH"><b>Observaciones de hoy</b><button id="obsBtn">Añadir observación</button></div>${ob.length?`<ul>${ob.map(o=>`<li><span class="oh">${esc(o.h)}</span> ${esc(o.txt)} <span class="or">· ${esc(o.resp)}</span> <button class="oq" data-obs="${esc(o.id)}" aria-label="Quitar observación">Quitar</button></li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Ninguna. Apunta aquí cualquier incidencia que baje la producción (avería, falta de material, retraso de un camión…).</p>'}</div>`;
-  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${pc}${obs}</div>`;
+  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${camH}${pc}${obs}</div>`;
 }
 
 /* ── Ventanas ── */
@@ -326,9 +336,20 @@ async function act(a,data,okMsg,after){
 }
 function pickName(s,u){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-  show((u?s+' › '+u:s)+': ¿quién eres?',`<div class="names">${D.personas.map(p=>{const c=open(p.id);
-    return`<button data-id="${esc(p.id)}" class="${c&&c.sec===s&&(c.sub||null)===(u||null)?'here':''}">${esc(p.c)}<small>${c?esc(c.sub||c.sec):'Sin tarea'}</small></button>`}).join('')}</div>`);
-  $('dB').onclick=e=>{const b=e.target.closest('[data-id]');if(b)act('apuntar',{p:b.dataset.id,sec:s,sub:u},pname(b.dataset.id)+' → '+(u?s+' › '+u:s),()=>dlg.close())};
+  const tar=u?s+' › '+u:s,sel=new Set(),aqui=id=>{const c=open(id);return !!c&&c.sec===s&&(c.sub||null)===(u||null)};
+  show(tar+': ¿quién?',`<div class="names">${D.personas.map(p=>{const c=open(p.id),h=aqui(p.id);
+    return`<button data-id="${esc(p.id)}" aria-pressed="false"${h?' class="here" disabled':''}>${esc(p.c)}<small>${c?esc(c.sub||c.sec):PA}</small></button>`}).join('')}</div>
+   <div class="row pkbar"><button class="big" id="pkOk"></button></div>`);
+  const pinta=()=>{$('dB').querySelectorAll('[data-id]').forEach(b=>{const on=sel.has(b.dataset.id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});
+    $('pkOk').textContent=!sel.size?'Toca uno o varios nombres':sel.size===1?'Apuntar a '+pname([...sel][0]):`Apuntar a ${sel.size} personas`};
+  pinta();
+  $('dB').onclick=async e=>{
+    if(e.target.id==='pkOk'){const ids=[...sel];
+      if(!ids.length){toast('Elige al menos una persona');return}
+      if(!await act('apuntar',{ps:ids,sec:s,sub:u},(ids.length===1?pname(ids[0]):ids.length+' personas')+' → '+tar,()=>dlg.close())&&dlg.open)$('dB').querySelectorAll('.here').forEach(b=>b.disabled=true);
+      return}
+    const b=e.target.closest('[data-id]');if(!b)return;
+    const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);pinta()};
 }
 function personMenu(id){
   const c=open(id);
@@ -336,12 +357,13 @@ function personMenu(id){
    <div class="row"><button class="big" id="out">Salgo</button><button id="chg">Cambiar de tarea</button></div>`);
   $('dB').onclick=e=>{
     if(e.target.id==='out')act('salir',{p:id},pname(id)+' ha salido',()=>dlg.close());
-    if(e.target.id==='chg'){
-      if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-      show(pname(id)+': ¿a qué tarea vas?',`<div class="tasks"><button data-s="${PA}">Por asignar</button>${D.tareas.map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
-      $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act('apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null},pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
-    }
+    if(e.target.id==='chg')tareaMenu(id);
   };
+}
+function tareaMenu(id){
+  if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
+  show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
+  $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act('apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null},pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
 }
 function totalForm(s){
   if(s.pcs==='lotes')return lotesForm(s);
@@ -470,8 +492,8 @@ function repForm(s,puestosPrev){
 }
 function opsForm(s,puestos,marcados,fijosPrev){
   const man=(s.manuales||[]).filter(u=>puestos.includes(u));
-  const donde=id=>{const c=open(id);return c?(c.sec===PA?'Por asignar':c.sec===s.n?(c.sub||c.sec):c.sec):''};
-  const orden=id=>{const c=open(id);return !c?2:c.sec===s.n?0:c.sec===PA?1:3};
+  const donde=id=>{const c=open(id);return libre(id)?PA:c.sec===s.n?(c.sub||c.sec):c.sec};
+  const orden=id=>{const c=open(id);return libre(id)?1:c.sec===s.n?0:2};
   const gente=D.personas.slice().sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
   const nP=puestos.filter(u=>u!=='Apoyo').length;
   show('Repartir tareas · '+s.n+' · paso 2 de 2',`<p class="note" style="margin-top:0">Puestos: <b>${esc(puestos.join(', '))}</b></p>
@@ -516,6 +538,46 @@ async function propForm(s,puestos,personas,fijos){
     };
   };
   pinta();
+}
+/* ── Sacar cámara: como «Vaciar cámara y mover a» de la APP CALIDAD ── */
+const nf=n=>n.toLocaleString('es-ES',{useGrouping:'always'}),suma=l=>l.reduce((a,x)=>a+x.n,0);
+async function camForm(volver){
+  if(busy)return;
+  show('Sacar cámara','<p class="note" style="margin-top:0">Leyendo las cámaras de la APP CALIDAD…</p>');
+  let C;busy=true;try{C=await call('camaras')}catch(e){$('dB').innerHTML=`<p class="aviso2">${esc(e.message)}</p>`;return}finally{busy=false}
+  if(!dlg.open)return;
+  const una=c=>C.camaras.find(x=>x.c===c);
+  const elegir=()=>{
+    show('Sacar cámara · ¿qué cámara?',`<div class="tasks cams">${C.camaras.map(x=>`<button data-c="${x.c}"${x.items.length?'':' disabled'}>${esc(x.s)}<small>${x.items.length?nf(suma(x.items))+' piezas':'Vacía'}</small></button>`).join('')}</div>`);
+    $('dB').onclick=e=>{const b=e.target.closest('[data-c]');if(b)mover(una(b.dataset.c),new Set(una(b.dataset.c).items.map(y=>y.k)),'')}};
+  const mover=(x,sel,dest)=>{
+    const tot=suma(x.items),its=x.items.filter(y=>sel.has(y.k)),n=suma(its),lotes=[...new Set(x.items.map(y=>y.idl))],todo=its.length===x.items.length,d=C.destinos.find(y=>y.c===dest),arriba=$('dB').scrollTop;
+    show('Vaciar '+x.s+' y mover a',`<p class="note" style="margin-top:0">Hay ${nf(tot)} piezas. Toca lo que <b>no</b> salga para quitarlo.</p>
+     <h4 class="lh">¿Qué se mueve?</h4><button type="button" id="cmTodo" class="${todo?'sel':''}" aria-pressed="${todo}">${todo?'✓ ':''}Todo lo de la cámara</button>
+     ${lotes.map(id=>{const ys=x.items.filter(y=>y.idl===id),tps=[...new Set(ys.map(y=>y.tp))],all=ys.every(y=>sel.has(y.k));
+       return`<div class="cml"><div class="cmh"><b>Lote ${esc(ys[0].l)}</b><button type="button" data-l="${esc(id)}" class="${all?'sel':''}" aria-pressed="${all}">${all?'✓ ':''}Todo el lote</button></div>${tps.map(tp=>`${tp?`<small class="note">${esc(tp)}</small>`:''}<div class="cmt">${ys.filter(y=>y.tp===tp).map(y=>`<button type="button" data-k="${esc(y.k)}" class="${sel.has(y.k)?'sel':''}" aria-pressed="${sel.has(y.k)}">${esc(y.t)}<small>${nf(y.n)}</small></button>`).join('')}</div>`).join('')}</div>`}).join('')}
+     <h4 class="lh">¿A dónde van?</h4><div class="cmt">${C.destinos.map(y=>`<button type="button" data-d="${y.c}" class="${y.c===dest?'sel':''}" aria-pressed="${y.c===dest}">${esc(y.s)}</button>`).join('')}</div>
+     <p class="note">Si no cabe todo en una bodega, mueve una parte y después elige otra para el resto.</p>
+     <div class="row pkbar"><button class="big" id="cmOk">${!n?'Elige qué se mueve':!d?'Elige a dónde van':`Mover ${nf(n)} piezas a ${esc(d.s)}`}</button><button id="cmAtras">‹ Cámaras</button></div>`);
+    $('dB').scrollTop=arriba;
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s2=new Set(sel);
+      const alterna=ks=>{ks.every(k=>s2.has(k))?ks.forEach(k=>s2.delete(k)):ks.forEach(k=>s2.add(k));mover(x,s2,dest)};
+      if(b.id==='cmTodo')return alterna(x.items.map(y=>y.k));
+      if(b.dataset.l)return alterna(x.items.filter(y=>y.idl===b.dataset.l).map(y=>y.k));
+      if(b.dataset.k)return alterna([b.dataset.k]);
+      if(b.dataset.d)return mover(x,sel,b.dataset.d);
+      if(b.id==='cmAtras')return elegir();
+      if(b.id==='cmOk'){if(!n){toast('Elige lo que se mueve');return}if(!d){toast('Elige a qué bodega van');return}confirma(x,sel,d,n,tot-n)}}};
+  const confirma=(x,sel,d,n,resto)=>{
+    show('¿Está bien?',`<p style="font-size:22px;margin-top:0"><b>${esc(x.s)} → ${esc(d.s)}</b></p><p>Se mueven <b>${nf(n)} piezas</b>. ${resto?`Quedan ${nf(resto)} en la cámara.`:'La cámara queda vacía.'}</p><p class="note">También se mueven en la APP CALIDAD.</p><div class="row"><button class="big" id="cmSi">Sí, mover</button><button id="cmNo">Volver</button></div>`);
+    $('dB').onclick=async e=>{if(e.target.id==='cmNo')mover(x,sel,d.c);
+      if(e.target.id==='cmSi'&&await act('camMover',{de:x.c,a2:d.c,sel:[...sel]},`${nf(n)} piezas → ${d.s}`)){if(resto)camForm(x.c);else dlg.close()}}};
+  const v=volver&&una(volver);if(v&&v.items.length)mover(v,new Set(v.items.map(y=>y.k)),'');else elegir();
+}
+function camQuita(id){
+  const m=(D.camaras||[]).find(x=>x.id===id);if(!m)return;
+  show('Quitar movimiento',`<p style="margin-top:0"><b>${esc(m.de)} → ${esc(m.a)}</b> · ${nf(m.n)} piezas</p><p>Las piezas vuelven a ${esc(m.de)}, también en la APP CALIDAD.</p><div class="row"><button class="big" id="cqSi">Sí, quitar</button><button id="cqNo">No</button></div>`);
+  $('dB').onclick=e=>{if(e.target.id==='cqNo')dlg.close();if(e.target.id==='cqSi')act('camQuitar',{id},'Movimiento quitado',()=>dlg.close())};
 }
 function claveForm(){
   show('Cambiar contraseña',`<label for="cA">Contraseña actual</label><input id="cA" type="password" autocomplete="current-password"><label for="cN">Contraseña nueva (mínimo 8)</label><input id="cN" type="password" autocomplete="new-password"><label for="cN2">Repite la nueva</label><input id="cN2" type="password" autocomplete="new-password"><div class="row"><button class="big" id="cOk">Cambiar</button></div>`);
@@ -619,14 +681,17 @@ $('board').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){sec=o.dataset.open;drawBoard();scrollTo(0,0);return}
   if(e.target.id==='goBack'){sec=null;drawBoard();return}
   if(e.target.id==='repBtn'){repForm(D.tareas.find(x=>x.n===sec));return}
+  if(e.target.id==='camBtn'){camForm();return}
+  const cq=e.target.closest('[data-camq]');if(cq){camQuita(cq.dataset.camq);return}
   if(e.target.id==='obsBtn'){obsForm(D.tareas.find(x=>x.n===sec));return}
   const oq=e.target.closest('[data-obs]');if(oq){act('obsQuitar',{id:oq.dataset.obs},'Observación quitada');return}
   if(e.target.id==='pcBtn'){const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
   const ex=e.target.closest('[data-ex]');if(ex){loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
+  const li=e.target.closest('[data-libre]');if(li){tareaMenu(li.dataset.libre);return}
   const c=e.target.closest('.chip');if(c){personMenu(c.dataset.p);return}
   const t=e.target.closest('.task');if(t)pickName(t.dataset.s,t.dataset.u||null);
 });
-$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.textContent).join('\t')).join('\n'));
   if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',String(r.h).replace('.',','),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
