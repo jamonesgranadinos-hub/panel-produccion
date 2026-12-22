@@ -147,6 +147,17 @@ tr.subt td{color:var(--mut);font-style:italic}
 .cml{border:1px solid #D9D9E4;border-radius:14px;padding:12px 14px;margin-top:12px}.cmh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;margin-bottom:6px}
 .cmt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.cmt button{min-width:76px;text-align:center}
 #dB button.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tiles,.names{grid-auto-rows:1fr}.porasig .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));grid-auto-rows:1fr}.porasig .chip{justify-content:center;text-align:center;line-height:1.2;padding:6px 12px}.porasig .note{grid-column:1/-1}
+.cmh b small{display:block;font-size:16px;font-weight:600;color:var(--mut)}
+.names .viaja{opacity:.5}
+#tk{position:fixed;z-index:5;background:#E4E3F2;box-shadow:0 -4px 18px rgba(27,26,51,.25);padding:10px;display:flex;flex-direction:column;gap:8px;touch-action:manipulation;user-select:none}#tk[hidden]{display:none}
+#tk .tkf{display:flex;gap:8px;justify-content:center}#tk button{flex:1 1 0;min-width:0;min-height:58px;padding:0;font-size:25px;font-weight:700;background:#fff;color:var(--ink);border:1px solid #B9B9CC;border-radius:12px;box-shadow:none}
+#tk button.fn{background:#CFCDE6;font-size:19px}#tk button.fn.on{background:var(--brand);color:#fff}#tk button.ok{background:var(--brand);color:#fff;font-size:20px}#tk button.esp{flex:5;font-size:18px;font-weight:500}#tk button:active{filter:brightness(.88)}
+#tk.num{right:0;bottom:0;left:0}#tk.num .tkf{max-width:440px;width:100%;margin:0 auto}#tk.abc{left:0;right:0;bottom:0}#tk.abc .tkf{max-width:1000px;width:100%;margin:0 auto}
+dialog.tk-num,dialog.tk-abc{margin-top:12px;max-height:calc(100vh - 372px)}
+@media(min-width:1100px){#tk.num{left:auto;right:16px;bottom:auto;top:50%;transform:translateY(-50%);width:300px;border-radius:18px;box-shadow:0 6px 28px rgba(27,26,51,.4)}#tk.num button{min-height:68px}dialog.tk-num{margin:auto;margin-right:336px;max-height:calc(100vh - 32px)}}
+#dB #mProd,#dB select.fj{font:600 19px var(--texto);min-height:54px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);max-width:100%}#dB #mProd{width:100%}
+#dB input[type=number]{-moz-appearance:textfield;appearance:textfield}#dB input[type=number]::-webkit-inner-spin-button,#dB input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 </head>
 <body>
@@ -267,7 +278,8 @@ async function login(){
 /* ── Dibujo ── */
 const ger=()=>!!TOK,PA='Por asignar';
 const person=id=>D.personas.find(p=>p.id===id);
-const pname=id=>person(id)?.c||'(ya no está en la lista)';
+const pname=id=>person(id)?.c||D.abiertos.find(e=>e.p===id&&e.c)?.c||'(ya no está en la lista)';
+const desdeV=e=>{const d=new Date(e.desde),h=new Date(Date.now()+skew);return(d.toDateString()===h.toDateString()?'':d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})+' a ')+'las '+hm(e.desde)};
 const open=id=>D.abiertos.find(e=>e.p===id);
 // Sin tarea: no está apuntado en ninguna (los registros antiguos de «Por asignar» cuentan igual).
 const libre=id=>{const c=open(id);return !c||c.sec===PA};
@@ -306,9 +318,10 @@ function drawBoard(){
       return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div><p>${names.length?esc(names.join(', ')):'Nadie ahora'}</p></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
     return;
   }
-  $('hint').textContent='Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
+  $('hint').textContent=s.via?'':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
   const n=count(s.n);
-  const rows=(s.subs.length?s.subs.map(u=>`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}"><b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">+ apuntarme</span></div></div>`).join('')
+  const viajan=D.abiertos.filter(e=>e.sec===s.n&&e.viaje);
+  const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b></div>${viajan.length?`<ul>${viajan.map(e=>`<li><b>${esc(pname(e.p))}</b> · desde ${esc(desdeV(e))}</li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Lo apunta el conductor en la app de Recursos Humanos, con «Salgo de viaje» y «He vuelto». Aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.map(u=>`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}"><b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">+ apuntarme</span></div></div>`).join('')
     :`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}"><b>${esc(s.n)}<span>${n||''}</span></b><div class="ppl">${chips(s.n,null)}<span class="add">+ apuntarme</span></div></div>`);
   const pa=D.piezasArt?.[s.n]||{};
   const arts=s.pcs==='art'&&Object.keys(pa).length?`<span class="lots">${s.arts.filter(a=>a in pa).map(a=>`${esc(a)}: ${pa[a]}`).join(' · ')}</span>`:'';
@@ -338,7 +351,7 @@ function pickName(s,u){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
   const tar=u?s+' › '+u:s,sel=new Set(),aqui=id=>{const c=open(id);return !!c&&c.sec===s&&(c.sub||null)===(u||null)};
   show(tar+': ¿quién?',`<div class="names">${D.personas.map(p=>{const c=open(p.id),h=aqui(p.id);
-    return`<button data-id="${esc(p.id)}" aria-pressed="false"${h?' class="here" disabled':''}>${esc(p.c)}<small>${c?esc(c.sub||c.sec):PA}</small></button>`}).join('')}</div>
+    return`<button data-id="${esc(p.id)}" aria-pressed="false"${h?' class="here" disabled':c?.viaje?' class="viaja" disabled':''}>${esc(p.c)}<small>${c?.viaje?'De viaje':c?esc(c.sub||c.sec):PA}</small></button>`}).join('')}</div>
    <div class="row pkbar"><button class="big" id="pkOk"></button></div>`);
   const pinta=()=>{$('dB').querySelectorAll('[data-id]').forEach(b=>{const on=sel.has(b.dataset.id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});
     $('pkOk').textContent=!sel.size?'Toca uno o varios nombres':sel.size===1?'Apuntar a '+pname([...sel][0]):`Apuntar a ${sel.size} personas`};
@@ -346,7 +359,7 @@ function pickName(s,u){
   $('dB').onclick=async e=>{
     if(e.target.id==='pkOk'){const ids=[...sel];
       if(!ids.length){toast('Elige al menos una persona');return}
-      if(!await act('apuntar',{ps:ids,sec:s,sub:u},(ids.length===1?pname(ids[0]):ids.length+' personas')+' → '+tar,()=>dlg.close())&&dlg.open)$('dB').querySelectorAll('.here').forEach(b=>b.disabled=true);
+      if(!await act('apuntar',{ps:ids,sec:s,sub:u},(ids.length===1?pname(ids[0]):ids.length+' personas')+' → '+tar,()=>dlg.close())&&dlg.open)$('dB').querySelectorAll('.here,.viaja').forEach(b=>b.disabled=true);
       return}
     const b=e.target.closest('[data-id]');if(!b)return;
     const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);pinta()};
@@ -362,7 +375,7 @@ function personMenu(id){
 }
 function tareaMenu(id){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-  show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
+  show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.filter(s=>!s.via).map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
   $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act('apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null},pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
 }
 function totalForm(s){
@@ -494,7 +507,7 @@ function opsForm(s,puestos,marcados,fijosPrev){
   const man=(s.manuales||[]).filter(u=>puestos.includes(u));
   const donde=id=>{const c=open(id);return libre(id)?PA:c.sec===s.n?(c.sub||c.sec):c.sec};
   const orden=id=>{const c=open(id);return libre(id)?1:c.sec===s.n?0:2};
-  const gente=D.personas.slice().sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
+  const gente=D.personas.filter(p=>!open(p.id)?.viaje).sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
   const nP=puestos.filter(u=>u!=='Apoyo').length;
   show('Repartir tareas · '+s.n+' · paso 2 de 2',`<p class="note" style="margin-top:0">Puestos: <b>${esc(puestos.join(', '))}</b></p>
    <h4 class="lh">¿Qué operarios van a trabajar? · <span id="rqN">0</span> de ${nP} puestos</h4>
@@ -555,7 +568,7 @@ async function camForm(volver){
     show('Vaciar '+x.s+' y mover a',`<p class="note" style="margin-top:0">Hay ${nf(tot)} piezas. Toca lo que <b>no</b> salga para quitarlo.</p>
      <h4 class="lh">¿Qué se mueve?</h4><button type="button" id="cmTodo" class="${todo?'sel':''}" aria-pressed="${todo}">${todo?'✓ ':''}Todo lo de la cámara</button>
      ${lotes.map(id=>{const ys=x.items.filter(y=>y.idl===id),tps=[...new Set(ys.map(y=>y.tp))],all=ys.every(y=>sel.has(y.k));
-       return`<div class="cml"><div class="cmh"><b>Lote ${esc(ys[0].l)}</b><button type="button" data-l="${esc(id)}" class="${all?'sel':''}" aria-pressed="${all}">${all?'✓ ':''}Todo el lote</button></div>${tps.map(tp=>`${tp?`<small class="note">${esc(tp)}</small>`:''}<div class="cmt">${ys.filter(y=>y.tp===tp).map(y=>`<button type="button" data-k="${esc(y.k)}" class="${sel.has(y.k)?'sel':''}" aria-pressed="${sel.has(y.k)}">${esc(y.t)}<small>${nf(y.n)}</small></button>`).join('')}</div>`).join('')}</div>`}).join('')}
+       return`<div class="cml"><div class="cmh"><b>Lote ${esc(ys[0].l)}${ys[0].m?`<small>${esc(ys[0].m)}</small>`:''}</b><button type="button" data-l="${esc(id)}" class="${all?'sel':''}" aria-pressed="${all}">${all?'✓ ':''}Todo el lote</button></div>${tps.map(tp=>`${tp?`<small class="note">${esc(tp)}</small>`:''}<div class="cmt">${ys.filter(y=>y.tp===tp).map(y=>`<button type="button" data-k="${esc(y.k)}" class="${sel.has(y.k)?'sel':''}" aria-pressed="${sel.has(y.k)}">${esc(y.t)}<small>${nf(y.n)}</small></button>`).join('')}</div>`).join('')}</div>`}).join('')}
      <h4 class="lh">¿A dónde van?</h4><div class="cmt">${C.destinos.map(y=>`<button type="button" data-d="${y.c}" class="${y.c===dest?'sel':''}" aria-pressed="${y.c===dest}">${esc(y.s)}</button>`).join('')}</div>
      <p class="note">Si no cabe todo en una bodega, mueve una parte y después elige otra para el resto.</p>
      <div class="row pkbar"><button class="big" id="cmOk">${!n?'Elige qué se mueve':!d?'Elige a dónde van':`Mover ${nf(n)} piezas a ${esc(d.s)}`}</button><button id="cmAtras">‹ Cámaras</button></div>`);
@@ -706,6 +719,67 @@ $('tClave').onclick=claveForm;
 $('tSalir').onclick=async()=>{try{await call('gSalir')}catch{};TOK=null;try{sessionStorage.removeItem('panelProdT')}catch{};view='panel';boot()};
 addEventListener('hashchange',()=>{if(new URLSearchParams(location.hash.slice(1)).get('s'))location.reload()});
 setInterval(()=>{$('clock').textContent=hm(now())},1000);$('clock').textContent=hm(now());
+
+/* ── Teclado en pantalla (pantallas táctiles de fábrica) ──
+   Sale al tocar una casilla de texto o de números. En móviles y tabletas se usa el suyo. Si se pulsa una tecla de un teclado de verdad, se esconde. */
+const TK=(()=>{
+  const movil=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const caja=document.createElement('div');caja.id='tk';caja.hidden=true;caja.setAttribute('aria-label','Teclado en pantalla');dlg.appendChild(caja);
+  let el=null,modo='num',may=false,tilde=false,nuevo=false,sucio=false,fisico=false,tactil=false;
+  const vale=e=>e&&e.matches&&e.matches('#dB input[type=number],#dB input[type=text],#dB textarea')&&!e.disabled&&!e.readOnly;
+  const campos=()=>[...$('dB').querySelectorAll('input[type=number],input[type=text],textarea')].filter(e=>vale(e)&&e.offsetParent);
+  const T=(k,t,c)=>`<button type="button" data-k="${k}"${c?` class="${c}"`:''}>${t||k}</button>`;
+  function pinta(){
+    const L=s=>[...s].map(c=>T(c,may&&modo==='abc'?c.toUpperCase():c)).join('');
+    caja.className=modo;dlg.classList.toggle('tk-num',modo==='num');dlg.classList.toggle('tk-abc',modo==='abc');
+    const texto=el&&el.type!=='number';
+    caja.innerHTML=modo==='num'?`<div class="tkf">${L('789')}</div><div class="tkf">${L('456')}</div><div class="tkf">${L('123')}</div><div class="tkf">${texto?T('abc','ABC','fn'):T('vacia','C','fn')}${T('0')}${T('borra','⌫','fn')}</div><div class="tkf">${T('sig','Siguiente','fn')}${T('fin','Listo','ok')}</div>`
+      :`<div class="tkf">${L('1234567890')}${T('borra','⌫','fn')}</div><div class="tkf">${L('qwertyuiop')}</div><div class="tkf">${L('asdfghjklñ')}</div><div class="tkf">${T('may','⇧','fn'+(may?' on':''))}${L('zxcvbnm')}${T('´','´',tilde?'fn on':'fn')}</div><div class="tkf">${T('num','123','fn')}${L(',')}${T(' ','Espacio','esp')}${L('.-:')}${T('fin','Listo','ok')}</div>`;
+  }
+  function abre(e){
+    if(el&&el!==e)cambio();
+    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^dl/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
+    caja.hidden=false;pinta();requestAnimationFrame(()=>el&&el.scrollIntoView({block:'center'}));
+  }
+  function cambio(){if(el&&sucio){sucio=false;if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}))}}
+  function cierra(){cambio();el=null;caja.hidden=true;dlg.classList.remove('tk-num','tk-abc')}
+  function pon(t){ // t = texto a escribir; null = borrar
+    if(!el||!el.isConnected)return cierra();
+    if(el.type==='number'){
+      const v=nuevo?'':el.value;el.value=t===null?(nuevo?'':v.slice(0,-1)):(v+t).replace(/^0+(?=\d)/,'').slice(0,6);nuevo=false;
+    }else{
+      let a=el.selectionStart,b=el.selectionEnd;if(t===null){if(a===b){if(!a)return;a--}t=''}
+      else if(el.maxLength>0&&el.value.length-(b-a)+t.length>el.maxLength)return;
+      el.setRangeText(t,a,b,'end');
+    }
+    sucio=true;el.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  caja.addEventListener('pointerdown',e=>e.preventDefault()); // no quitar el foco de la casilla
+  caja.addEventListener('mousedown',e=>e.preventDefault());
+  caja.addEventListener('click',e=>{
+    e.stopPropagation();const b=e.target.closest('[data-k]');if(!b||!el)return;const k=b.dataset.k;
+    if(k==='fin'){const x=el;cierra();x.blur();return}
+    if(k==='sig'){const l=campos(),x=l[l.indexOf(el)+1];if(x)x.focus();else{const y=el;cierra();y.blur()}return}
+    if(k==='abc'||k==='num'){modo=k;may=k==='abc'&&el.id!=='oT';pinta();return}
+    if(k==='may'){may=!may;pinta();return}
+    if(k==='´'){tilde=!tilde;pinta();return}
+    if(k==='borra')return pon(null);
+    if(k==='vacia'){nuevo=true;return pon(null)}
+    let c=may&&modo==='abc'?k.toUpperCase():k;
+    if(tilde){const i='aeiouAEIOU'.indexOf(c);if(i>=0)c='áéíóúÁÉÍÓÚ'[i]}
+    pon(c);
+    if(modo==='abc'&&(tilde||(may&&el&&el.id==='oT'))){tilde=false;if(el.id==='oT')may=false;pinta()}
+  });
+  addEventListener('pointerdown',e=>{if(caja.contains(e.target))return;tactil=e.pointerType==='touch';if(tactil)fisico=false;
+    if(!movil&&!fisico&&vale(e.target)&&(tactil||!ger()))e.target.setAttribute('inputmode','none')},true);
+  dlg.addEventListener('focusin',e=>{if(caja.contains(e.target))return;if(!movil&&!fisico&&vale(e.target)&&(tactil||!ger()))abre(e.target);else if(vale(e.target)===false)cambio()});
+  dlg.addEventListener('focusout',e=>{if(e.target===el)cambio()});
+  dlg.addEventListener('click',e=>{if(!caja.hidden&&!caja.contains(e.target)&&!vale(e.target)&&!vale(document.activeElement))cierra()});
+  dlg.addEventListener('close',cierra);
+  addEventListener('keydown',e=>{if(e.isTrusted&&!caja.hidden&&e.key!=='Tab'&&e.key!=='Escape'){fisico=true;cierra()}},true);
+  return{cierra};
+})();
+
 boot();
 }
 </script>
