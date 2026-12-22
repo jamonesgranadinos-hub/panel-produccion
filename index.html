@@ -243,7 +243,7 @@ async function boot(){
   clearInterval(poll);poll=setInterval(refresh,20000);
 }
 async function refresh(){
-  try{const j=await call('estado');D=j;skew=j.ahora-Date.now();draw()}
+  try{const j=await call('estado');D=j;D.tareas.sort((a,b)=>a.n.localeCompare(b.n,'es'));skew=j.ahora-Date.now();draw()}
   catch(e){if(e.cod==='enlace'||e.cod==='sesion')return;$('state').textContent='Sin conexión · reintentando';$('state').className='pill warn'}
 }
 
