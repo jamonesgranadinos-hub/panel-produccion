@@ -95,7 +95,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 thead th{color:var(--mut)}
 tbody tr:last-child td{border-bottom:0;font-weight:700}
 .bars{margin:0 0 24px;display:grid;gap:6px}
-.bar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:16px}
+.bar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) 116px;gap:10px;align-items:center;font-size:16px}
 .bar i{display:block;height:18px;background:var(--brand);border-radius:4px}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 h2.sub{font-size:24px;margin:8px 0 12px}
@@ -162,6 +162,9 @@ dialog.tk-num,dialog.tk-abc{margin-top:12px;max-height:calc(100vh - 372px)}
 @media(min-width:1100px){#tk.num{left:auto;right:16px;bottom:auto;top:50%;transform:translateY(-50%);width:300px;border-radius:18px;box-shadow:0 6px 28px rgba(27,26,51,.4)}#tk.num button{min-height:68px}dialog.tk-num{margin:auto;margin-right:336px;max-height:calc(100vh - 32px)}}
 #dB #mProd,#dB select.fj{font:600 19px var(--texto);min-height:54px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);max-width:100%}#dB #mProd{width:100%}
 #dB input[type=number]{-moz-appearance:textfield;appearance:textfield}#dB input[type=number]::-webkit-inner-spin-button,#dB input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.compacto header.top{padding-top:6px;padding-bottom:9px}.compacto main{padding-block:10px 8px}.compacto .tiles{gap:12px}.compacto .tile{min-height:0;padding:12px 18px;gap:6px}.compacto .tile .n{font-size:38px}.compacto .tile p{margin-top:2px}.compacto .porasig{margin-top:12px;padding:10px 14px}.compacto .porasig>b{margin-bottom:8px}.compacto #hint{margin:8px 0 0}.compacto .porasig .chip{min-height:52px;font-size:19px}
+dialog.ancho{width:min(1180px,calc(100vw - 24px));max-width:none}dialog.ancho .tasks:not(.cams){display:block;columns:210px;column-gap:16px}dialog.ancho .tasks:not(.cams) button{display:block;width:100%;margin:0 0 8px;min-height:52px;break-inside:avoid}dialog.ancho .tasks:not(.cams) h4{margin:0;padding:6px 0;break-after:avoid}
+.tabs[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -253,7 +256,7 @@ async function boot(){
   if(!CONF.s){mostrarMsg('Abre el enlace que te ha mandado la oficina.');return}
   if(CONF.g&&!TOK){return login()}
   if(!CONF.g&&!CONF.k){mostrarMsg('Abre el enlace que te ha mandado la oficina.');return}
-  $('vLogin').hidden=true;$('vMsg').hidden=true;$('tabs').hidden=false;
+  $('vLogin').hidden=true;$('vMsg').hidden=true;$('tabs').hidden=!ger();
   await refresh();
   clearInterval(poll);poll=setInterval(refresh,20000);
 }
@@ -306,20 +309,22 @@ function draw(){
   if(!ger())view='panel';
   $('vPanel').hidden=view!=='panel';$('vRes').hidden=view!=='res';
   $('tPanel').setAttribute('aria-pressed',view==='panel');$('tRes').setAttribute('aria-pressed',view==='res');
-  if(view==='panel')drawBoard();
+  $('tabs').hidden=!ger();
+  if(view==='panel')drawBoard();else encaja();
 }
 function chips(s,u){
   const l=D.abiertos.filter(e=>e.sec===s&&(e.sub||null)===(u||null));
   return l.length?l.map(e=>`<span class="chip" data-p="${esc(e.p)}" role="button" tabindex="0">${esc(pname(e.p))}</span>`).join(''):'<em>Nadie</em>';
 }
-function drawBoard(){
+function drawBoard(){pintaBoard();encaja()}
+function pintaBoard(){
   const s=D.tareas.find(x=>x.n===sec);
   if(!s){
     sec=null;$('hint').textContent='Toca una sección para ver quién está y apuntarte.';
     const lib=D.abierto?D.personas.filter(p=>libre(p.id)):[];
-    $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n),names=D.abiertos.filter(e=>e.sec===x.n).map(e=>pname(e.p));
+    $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n);
       const fp=(D.faltaParte||[]).includes(x.n);
-      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div><p>${names.length?esc(names.join(', ')):'Nadie ahora'}</p></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
+      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
     return;
   }
   $('hint').textContent=s.via?'':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
@@ -343,7 +348,7 @@ function drawBoard(){
 
 /* ── Ventanas ── */
 const dlg=$('dlg');
-function show(t,html){$('dT').textContent=t;const d=$('dB');d.oninput=d.onchange=d.onclick=null;d.innerHTML=html;if(!dlg.open)dlg.showModal()}
+function show(t,html){$('dT').textContent=t;const d=$('dB');d.oninput=d.onchange=d.onclick=null;d.innerHTML=html;if(!dlg.open)dlg.showModal();encajaDlg()}
 function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('show'),ms||3200)}
 async function act(a,data,okMsg,after){
   if(busy)return false;busy=true;dlg.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -604,6 +609,11 @@ function claveForm(){
 }
 
 /* ── Resumen (solo gerencia: el servidor no lo envía a los equipos) ── */
+// Horas en pantalla: «11 h 48 min». Para Excel: «11:48» (Excel lo entiende como horas y lo suma).
+const mins=h=>Math.round((h||0)*60);
+const fh=h=>{const m=mins(h),a=Math.floor(m/60),b=m%60;return a&&b?`${a} h ${b} min`:a||!b?`${a} h`:`${b} min`};
+const fx=h=>{const m=mins(h);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const tdh=(h,b)=>`<td data-h="${fx(h)}">${b?'<b>':''}${fh(h)}${b?'</b>':''}</td>`;
 const f1=h=>h.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
 let R=null;
 async function loadRes(){
@@ -639,7 +649,7 @@ function drawRes(){
     const r=pc&&b.hp?f1(pc/b.hp):'—';
     const exT=(s.extras||[]).map(x=>{const t=totL(s.n+' · '+x);return t?` · ${t} ${esc(x.toLowerCase())}`:''}).join('');
     const ra=s.pcs==='lote'?(tipoTxt[s.n]||''):s.pcs==='art'&&R.piezasArt?.[s.n]?' ('+s.arts.filter(a=>a in R.piezasArt[s.n]).map(a=>esc(a)+' '+R.piezasArt[s.n][a]).join(', ')+')':'';
-    return`<div class="kpi"><h3>${esc(s.n)}</h3><div class="n">${r} ${uni(s)}/hora</div><p>${pc??'Sin apuntar'}${pc?' '+uni(s):''}${ra} · ${b.ppp.size} ${b.ppp.size===1?'persona':'personas'} · ${f1(b.hp)} h trabajadas${exT}${b.hn?` (sin contar ${f1(b.hn)} h de ${(s.noCuenta||[]).map(x=>esc(x.toLowerCase())).join(', ')})`:''}</p></div>`}).join('')
+    return`<div class="kpi"><h3>${esc(s.n)}</h3><div class="n">${r} ${uni(s)}/hora</div><p>${pc??'Sin apuntar'}${pc?' '+uni(s):''}${ra} · ${b.ppp.size} ${b.ppp.size===1?'persona':'personas'} · ${fh(b.hp)} trabajadas${exT}${b.hn?` (sin contar ${fh(b.hn)} de ${(s.noCuenta||[]).map(x=>esc(x.toLowerCase())).join(', ')})`:''}</p></div>`}).join('')
     +`<div class="kpi alt"><h3>Cierres automáticos</h3><div class="n">${auto}</div><p>Registros que cerró el sistema al acabar el turno (alguien no marcó «Salgo» ni cambió de tarea)</p></div>`;
   const tk=Object.entries(byT).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...tk.map(x=>x[1]));
   const cols=R.tareas.map(s=>s.n).concat('Por asignar').filter(n=>bySec[n]),ps=Object.keys(byP).sort((a,b)=>a.localeCompare(b,'es'));
@@ -647,12 +657,12 @@ function drawRes(){
   const per=R.desde===R.hasta?new Date(R.desde+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):`del ${R.desde.split('-').reverse().join('/')} al ${R.hasta.split('-').reverse().join('/')}`;
   $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${dl}${mt}
    ${R.obs&&R.obs.length?`<h2 class="sub">Observaciones e incidencias</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Sección</th><th>Observación</th><th>Responsable</th></tr></thead><tbody>${R.obs.map(o=>`<tr><td>${esc(o.fecha.split('-').reverse().join('/'))}</td><td>${esc(o.h)}</td><td>${esc(o.sec)}</td><td class="wrap">${esc(o.txt)}</td><td>${esc(o.resp)}</td></tr>`).join('')}</tbody></table></div>`:''}
-   <h2 class="sub">Horas por tarea</h2><div class="bars">${tk.length?tk.map(([k,h])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${h/mx*100}%"></i><span>${f1(h)} h</span></div>`).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
+   <h2 class="sub">Horas por tarea</h2><div class="bars">${tk.length?tk.map(([k,h])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span></div>`).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
    <h2 class="sub">Horas por persona y sección</h2>
    <div class="row" style="margin:0 0 10px"><button id="copyT">Copiar tabla para Excel</button><button id="copyR">Copiar todos los registros</button></div>
    <div class="scroll"><table id="tbl"><thead><tr><th>Persona</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-   ${ps.map(p=>`<tr><td>${esc(p)}</td>${cols.map(c=>`<td>${byP[p][c]?f1(byP[p][c]):''}</td>`).join('')}<td><b>${f1(Object.values(byP[p]).reduce((a,b)=>a+b,0))}</b></td></tr>`).join('')}
-   <tr><td>Total</td>${cols.map(c=>`<td>${f1(tot(c))}</td>`).join('')}<td>${f1(cols.reduce((s,c)=>s+tot(c),0))}</td></tr></tbody></table></div>`;
+   ${ps.map(p=>`<tr><td>${esc(p)}</td>${cols.map(c=>byP[p][c]?tdh(byP[p][c]):'<td></td>').join('')}${tdh(Object.values(byP[p]).reduce((a,b)=>a+b,0),1)}</tr>`).join('')}
+   <tr><td>Total</td>${cols.map(c=>tdh(tot(c))).join('')}${tdh(cols.reduce((s,c)=>s+tot(c),0))}</tr></tbody></table></div>`;
 }
 /* ── Registro de deshuesado: copiar para pegar en el Excel mensual ── */
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -679,15 +689,15 @@ async function regForm(d,h){
   const th=X.dias.reduce((a,x)=>a+x.h,0),tj=X.dias.reduce((a,x)=>a+x.j,0);
   $('rgB').innerHTML=`${X.avisos.length?`<div class="avisos"><b>Revisa antes de copiar:</b><ul>${X.avisos.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}
    <h4 class="lh">1 · Rejilla diaria</h4>
-   <p class="note">Pulsa «Copiar rejilla diaria», haz clic en el Excel en la celda <b>HORAS DESHUESE del día 1</b> de este periodo y pega (Ctrl+V). Se rellenan horas y jamones de los 31 días; la columna de jamones/hora no se toca.</p>
+   <p class="note">Pulsa «Copiar rejilla diaria», haz clic en el Excel en la celda <b>HORAS DESHUESE del día 1</b> de este periodo y pega (Ctrl+V). Se rellenan horas y jamones de los 31 días; la columna de jamones/hora no se toca. Las horas se copian con decimales (1 h 30 min = 1,5), porque así calcula ese Excel.</p>
    <div class="scroll"><table><thead><tr><th>Día</th><th>Fecha</th><th>Horas</th><th>Jamones</th></tr></thead><tbody>
-   ${X.dias.filter(x=>x.h||x.j).sort((a,b)=>a.f<b.f?-1:1).map(x=>`<tr><td>${x.dia}</td><td>${fDM(x.f)}</td><td>${nc(x.h)}</td><td>${x.j||''}</td></tr>`).join('')||'<tr><td colspan="4">Sin datos en este periodo</td></tr>'}
-   <tr><td>Total</td><td></td><td>${nc(Math.round(th*100)/100)}</td><td>${tj}</td></tr></tbody></table></div>
+   ${X.dias.filter(x=>x.h||x.j).sort((a,b)=>a.f<b.f?-1:1).map(x=>`<tr><td>${x.dia}</td><td>${fDM(x.f)}</td><td>${x.h?fh(x.h):''}</td><td>${x.j||''}</td></tr>`).join('')||'<tr><td colspan="4">Sin datos en este periodo</td></tr>'}
+   <tr><td>Total</td><td></td><td>${fh(th)}</td><td>${tj}</td></tr></tbody></table></div>
    <div class="row"><button class="big" id="rgC1">Copiar rejilla diaria</button></div>
    <h4 class="lh">2 · Horas por trabajador</h4>
    <p class="note">Pulsa «Copiar horas por trabajador», haz clic en la celda <b>HORAS DESHUESE del primer trabajador</b> de este periodo y pega. Las unidades y el importe los calculan las fórmulas del Excel.</p>
    <div class="scroll"><table><thead><tr><th>Trabajador (fila del Excel)</th><th>Horas</th></tr></thead><tbody>
-   ${X.trab.map(x=>`<tr><td>${esc(x.n)}${x.fuera?' <small>(ya no está)</small>':''}</td><td>${nc(x.h)||'0'}</td></tr>`).join('')}<tr><td>Total</td><td>${nc(Math.round(X.trab.reduce((a,x)=>a+x.h,0)*100)/100)||'0'}</td></tr></tbody></table></div>
+   ${X.trab.map(x=>`<tr><td>${esc(x.n)}${x.fuera?' <small>(ya no está)</small>':''}</td><td>${fh(x.h)}</td></tr>`).join('')}<tr><td>Total</td><td>${fh(X.trab.reduce((a,x)=>a+x.h,0))}</td></tr></tbody></table></div>
    <div class="row"><button class="big" id="rgC2"${X.trab.length?'':' disabled'}>Copiar horas por trabajador</button></div>`;
   $('dB').onclick=e=>{if(e.target.id==='rgC1')copy(rej.join('\n'));if(e.target.id==='rgC2')copy(tr.join('\n'));if(e.target.id==='rgW')regEscribir()};
 }
@@ -710,8 +720,8 @@ $('board').addEventListener('click',e=>{
 });
 $('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
 $('resBody').addEventListener('click',e=>{
-  if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.textContent).join('\t')).join('\n'));
-  if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',String(r.h).replace('.',','),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
+  if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
+  if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',fx(r.h),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
 });
 $('dX').onclick=()=>dlg.close();
 $('tPanel').onclick=()=>{view='panel';sec=null;draw()};
@@ -783,6 +793,29 @@ const TK=(()=>{
   addEventListener('keydown',e=>{if(e.isTrusted&&!caja.hidden&&e.key!=='Tab'&&e.key!=='Escape'){fisico=true;cierra()}},true);
   return{cierra};
 })();
+
+/* ── Ajuste a la pantalla ── En ordenador, si no cabe todo de un vistazo, primero compacta y después reduce el tamaño lo justo. */
+const partes=()=>[document.querySelector('header.top'),$('tabs'),document.querySelector('main')];
+function encaja(){
+  const P=partes(),pon=z=>P.forEach(e=>e.style.zoom=z===1?'':z),cabe=()=>document.documentElement.scrollHeight<=innerHeight;
+  document.body.classList.remove('compacto');pon(1);
+  if(innerWidth<800||view!=='panel'||$('vPanel').hidden||cabe())return;
+  document.body.classList.add('compacto');
+  for(let z=1;z>=.56;z-=.04){pon(+z.toFixed(2));if(cabe()){estira(z);return}}
+}
+// Si sobra sitio, las tarjetas crecen a lo alto para aprovecharlo
+function estira(z){
+  const t=document.querySelector('.tiles');if(!t)return;const l=[...t.children],filas=new Set(l.map(e=>Math.round(e.getBoundingClientRect().top))).size;
+  const libre=innerHeight-partes().reduce((a,e)=>a+e.getBoundingClientRect().height,0)-24;if(libre<filas*6)return;
+  const alto=Math.min(180,l[0].getBoundingClientRect().height/z+libre/filas/z);l.forEach(e=>e.style.minHeight=alto+'px');
+  if(document.documentElement.scrollHeight>innerHeight)l.forEach(e=>e.style.minHeight='');
+}
+function encajaDlg(){
+  const b=$('dB');b.style.zoom='';dlg.classList.toggle('ancho',innerWidth>=800&&!!b.querySelector('.tasks,.names'));if(innerWidth<800||!dlg.open)return;
+  for(let z=1;z>=.7;z-=.05){b.style.zoom=z===1?'':z.toFixed(2);if(dlg.scrollHeight<=dlg.clientHeight+1)return}
+}
+addEventListener('resize',()=>{encaja();if(!dlg.classList.contains('tk-num')&&!dlg.classList.contains('tk-abc'))encajaDlg()});
+document.fonts?.ready.then(()=>encaja());
 
 boot();
 }
