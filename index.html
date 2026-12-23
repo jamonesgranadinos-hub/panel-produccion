@@ -332,7 +332,7 @@ function pintaBoard(){
   $('hint').textContent=s.via?'':s.tie?'Toca Tienda y tu nombre para fichar la entrada. Al irte, toca tu nombre y pulsa «Salgo».':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
   const n=count(s.n);
   const viajan=D.abiertos.filter(e=>e.sec===s.n&&e.viaje);
-  const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b></div>${viajan.length?`<ul>${viajan.map(e=>`<li><b>${esc(pname(e.p))}</b> · desde ${esc(desdeV(e))}</li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Lo apunta el conductor en la app de Recursos Humanos, con «Salgo de viaje» y «He vuelto». Aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.map(u=>`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}"><b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">+ apuntarme</span></div></div>`).join('')
+  const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b><button class="big" id="viaBtn">Sale de viaje…</button></div>${viajan.length?`<div class="ppl" style="margin-top:12px">${viajan.map(e=>`<button class="chip" data-via="${esc(e.p)}">${esc(e.c||pname(e.p))} · desde ${esc(desdeV(e))}</button>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Al volver, toca el nombre y pulsa «Ha vuelto». Los conductores también lo pueden apuntar con su móvil; aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.map(u=>`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}"><b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">+ apuntarme</span></div></div>`).join('')
     :`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}"><b>${esc(s.n)}<span>${n||''}</span></b><div class="ppl">${chips(s.n,null)}<span class="add">+ apuntarme</span></div></div>`);
   const pa=D.piezasArt?.[s.n]||{};
   const arts=s.pcs==='art'&&Object.keys(pa).length?`<span class="lots">${s.arts.filter(a=>a in pa).map(a=>`${esc(a)}: ${pa[a]}`).join(' · ')}</span>`:'';
@@ -359,19 +359,19 @@ async function act(a,data,okMsg,after){
   finally{busy=false;dlg.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 function pickName(s,u){
-  const tie=esTie(s),gente=tie?D.tienda||[]:D.personas;
-  if(!tie&&!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
+  const tie=esTie(s),via=!!D.tareas.find(x=>x.n===s&&x.via),gente=tie?D.tienda||[]:via?[...D.personas,...(D.tienda||[]).filter(x=>!person(x.id))].sort((a,b)=>a.c.localeCompare(b.c,'es')):D.personas;
+  if(!tie&&!via&&!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
   const tar=u?s+' › '+u:s,sel=new Set(),aqui=id=>{const c=open(id);return !!c&&c.sec===s&&(c.sub||null)===(u||null)};
-  show(tar+': ¿quién?',`${tie?`<p class="note" style="margin-top:0">${gente.length?'Al apuntarse se <b>ficha la entrada</b> en el registro de jornada. Al irse, hay que tocar el nombre y pulsar «Salgo».':'Hoy no hay nadie disponible para Tienda.'}</p>`:''}<div class="names">${gente.map(p=>{const c=open(p.id),h=aqui(p.id);
+  show(via?'¿Quién sale de viaje?':tar+': ¿quién?',`${via?'<p class="note" style="margin-top:0">Se guarda la hora de ahora y deja la tarea que tenga. El tiempo de viaje cuenta en su jornada.</p>':''}${tie?`<p class="note" style="margin-top:0">${gente.length?'Al apuntarse se <b>ficha la entrada</b> en el registro de jornada. Al irse, hay que tocar el nombre y pulsar «Salgo».':'Hoy no hay nadie disponible para Tienda.'}</p>`:''}<div class="names">${gente.map(p=>{const c=open(p.id),h=aqui(p.id);
     return`<button data-id="${esc(p.id)}" aria-pressed="false"${h?' class="here" disabled':c?.viaje?' class="viaja" disabled':''}>${esc(p.c)}<small>${c?.viaje?'De viaje':c?esc(c.sub||c.sec):tie?'Sin fichar':PA}</small></button>`}).join('')}</div>
    <div class="row pkbar"><button class="big" id="pkOk"></button></div>`);
   const pinta=()=>{$('dB').querySelectorAll('[data-id]').forEach(b=>{const on=sel.has(b.dataset.id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});
-    $('pkOk').textContent=!sel.size?'Toca uno o varios nombres':sel.size===1?'Apuntar a '+pname([...sel][0]):`Apuntar a ${sel.size} personas`};
+    $('pkOk').textContent=!sel.size?'Toca uno o varios nombres':via?(sel.size===1?'Sale de viaje: '+pname([...sel][0]):`Salen de viaje ${sel.size} personas`):sel.size===1?'Apuntar a '+pname([...sel][0]):`Apuntar a ${sel.size} personas`};
   pinta();
   $('dB').onclick=async e=>{
     if(e.target.id==='pkOk'){const ids=[...sel];
       if(!ids.length){toast('Elige al menos una persona');return}
-      if(!await act('apuntar',{ps:ids,sec:s,sub:u},(ids.length===1?pname(ids[0]):ids.length+' personas')+' → '+tar,()=>dlg.close())&&dlg.open)$('dB').querySelectorAll('.here,.viaja').forEach(b=>b.disabled=true);
+      if(!await act(via?'viajeSale':'apuntar',via?{ps:ids}:{ps:ids,sec:s,sub:u},(ids.length===1?pname(ids[0]):ids.length+' personas')+' → '+tar,()=>dlg.close())&&dlg.open)$('dB').querySelectorAll('.here,.viaja').forEach(b=>b.disabled=true);
       return}
     const b=e.target.closest('[data-id]');if(!b)return;
     const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);pinta()};
@@ -385,10 +385,15 @@ function personMenu(id){
     if(e.target.id==='chg')tareaMenu(id);
   };
 }
+function viajeMenu(id){
+  const c=open(id);if(!c)return;const n=c.c||pname(id);
+  show(n,`<p>De viaje desde <b>${esc(desdeV(c))}</b>.</p><p class="note">Si se ha apuntado por error, pulsa «Ha vuelto» antes de 2 minutos y el viaje se borra.</p><div class="row"><button class="big" id="viaFin">Ha vuelto</button></div>`);
+  $('dB').onclick=e=>{if(e.target.id==='viaFin')act('viajeVuelve',{p:id},n,()=>dlg.close())};
+}
 function tareaMenu(id){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-  show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.filter(s=>!s.via&&(!s.tie||deTie(id))).map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
-  $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act('apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null},pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
+  show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.filter(s=>!s.tie||deTie(id)).map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
+  $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act(...(D.tareas.find(x=>x.n===b.dataset.s&&x.via)?['viajeSale',{ps:[id]}]:['apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null}]),pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
 }
 function totalForm(s){
   if(s.pcs==='lotes')return lotesForm(s);
@@ -717,11 +722,13 @@ $('board').addEventListener('click',e=>{
   const oq=e.target.closest('[data-obs]');if(oq){act('obsQuitar',{id:oq.dataset.obs},'Observación quitada');return}
   if(e.target.id==='pcBtn'){const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
   const ex=e.target.closest('[data-ex]');if(ex){loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
+  if(e.target.id==='viaBtn'){pickName(sec,null);return}
+  const vj=e.target.closest('[data-via]');if(vj){viajeMenu(vj.dataset.via);return}
   const li=e.target.closest('[data-libre]');if(li){tareaMenu(li.dataset.libre);return}
   const c=e.target.closest('.chip');if(c){personMenu(c.dataset.p);return}
   const t=e.target.closest('.task');if(t)pickName(t.dataset.s,t.dataset.u||null);
 });
-$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre],[data-via]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
   if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',fx(r.h),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
