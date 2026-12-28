@@ -81,7 +81,7 @@ dialog::backdrop{background:rgba(27,26,51,.55)}
 .tasks button{text-align:left;min-height:60px;color:var(--ink);border-color:var(--line)}
 .tasks h4{grid-column:1/-1;margin:10px 0 0;font-size:18px;color:var(--brand)}
 label{display:block;font-weight:700;margin-top:12px}
-input[type=number]{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
+input[type=number],#enL,#enA,#enB{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-bottom:24px}
 .kpi{background:var(--card);border:2px solid var(--brand);border-radius:22px;padding:18px 22px}
 .kpi h3{font-size:22px}
@@ -341,11 +341,13 @@ function pintaBoard(){
   const lots=s.pcs==='lote'&&lotesDe(s.n).length?`<span class="lots">${lotesDe(s.n).map(m=>`Lote ${esc(m.lote)}${tipoC(m.tipo)}: ${lotePcs(m)}`).join(' · ')}</span>`:'';
   const fp=(D.faltaParte||[]).includes(s.n);
   const pc=s.pcs?`<div class="pcs${fp?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(s.n.toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
+  const En=s.ent?(D.entradas?.[s.n]||{lista:[]}):null;
+  const entH=En?`<div class="pcs${fp?' falta':''}">${fp?'<span class="fp">Falta apuntar el lote de hoy</span>':''}<span>Lotes de hoy: <strong>${En.lista.length||'—'}</strong></span><div class="pbtns"><button class="big" id="entBtn">Apuntar lote terminado</button></div></div>${En.lista.length?`<div class="obs"><ul>${En.lista.map(x=>`<li><b>Lote ${esc(x.lote)}</b> · ${nf(x.n)} piezas · de ${hm(x.a)} a ${hm(x.b)}${x.prov?` · ${esc(x.prov)}`:''} <button class="oq" data-ent="${esc(x.id)}">Corregir</button></li>`).join('')}</ul></div>`:''}`:'';
   const cm=s.cam?(D.camaras||[]):[];
   const camH=s.cam?`<div class="pcs"><span>Cámaras de hoy: <strong>${cm.length||'—'}</strong></span><div class="pbtns"><button class="big" id="camBtn">Vaciar cámara y mover a</button></div></div>${cm.length?`<div class="obs"><div class="obsH"><b>Movido hoy</b></div><ul>${cm.map(m=>`<li><span class="oh">${esc(m.h)}</span> <b>${esc(m.de)} → ${esc(m.a)}</b> · ${nf(m.n)} piezas${m.vacia?' · cámara vacía':''} <button class="oq" data-camq="${esc(m.id)}" aria-label="Quitar movimiento">Quitar</button><br><small class="note">Lotes ${esc(m.det)}</small></li>`).join('')}</ul></div>`:''}`:'';
   const ob=(D.obs||[]).filter(o=>o.sec===s.n);
   const obs=`<div class="obs"><div class="obsH"><b>Observaciones de hoy</b><button id="obsBtn">Añadir observación</button></div>${ob.length?`<ul>${ob.map(o=>`<li><span class="oh">${esc(o.h)}</span> ${esc(o.txt)} <span class="or">· ${esc(o.resp)}</span> <button class="oq" data-obs="${esc(o.id)}" aria-label="Quitar observación">Quitar</button></li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Ninguna. Apunta aquí cualquier incidencia que baje la producción (avería, falta de material, retraso de un camión…).</p>'}</div>`;
-  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${camH}${pc}${obs}</div>`;
+  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${entH}${camH}${pc}${obs}</div>`;
 }
 
 /* ── Ventanas ── */
@@ -571,6 +573,24 @@ async function propForm(s,puestos,personas,fijos){
 }
 /* ── Sacar cámara: como «Vaciar cámara y mover a» de la APP CALIDAD ── */
 const nf=n=>n.toLocaleString('es-ES',{useGrouping:'always'}),suma=l=>l.reduce((a,x)=>a+x.n,0);
+/* Entrada de jamón: lote y total de piezas al terminar cada lote */
+function entForm(s,id){
+  const En=D.entradas?.[s.n]||{lista:[]},x=id?En.lista.find(y=>y.id===id):null,ini=x?x.a:En.ini;
+  show(x?'Corregir lote '+x.lote:s.n+' · lote terminado',`${x?'':'<p class="note" style="margin-top:0">Apúntalo en cuanto acabéis el lote: la hora de guardar cuenta como final.</p>'}
+   <label for="enL">Lote</label><input type="text" id="enL" maxlength="30" autocomplete="off" inputmode="numeric" value="${esc(x?x.lote:'')}">
+   <label for="enN">Total piezas</label><input type="number" id="enN" min="1" step="1" inputmode="numeric" value="${x?x.n:''}">
+   <p class="note" id="enT">${ini?`Empezó a las <b>${hm(ini)}</b>${x?` y terminó a las <b>${hm(x.b)}</b>`:''}. `:'Hoy no hay nadie apuntado en la sección. '}<button type="button" class="oq" id="enH">Cambiar las horas</button></p>
+   <div id="enW" hidden><label for="enA">Empieza</label><input type="text" id="enA" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="08:05" value="${ini?hm(ini):''}"><label for="enB">Termina</label><input type="text" id="enB" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="${x?'':'Vacío = ahora'}" value="${x?hm(x.b):''}"></div>
+   <div class="row"><button class="big" id="enOk">Guardar</button>${x?'<button id="enQ">Quitar este lote</button>':''}</div>`);
+  $('dB').onclick=e=>{const b=e.target.id;
+    if(b==='enH'){$('enW').hidden=false;$('enT').hidden=true;encajaDlg();return}
+    if(b==='enQ'){act('entradaQuitar',{id:x.id},'Lote '+x.lote+' quitado',()=>dlg.close());return}
+    if(b!=='enOk')return;
+    const lote=$('enL').value.trim(),n=$('enN').value.trim(),h=!$('enW').hidden;
+    if(!lote){toast('Escribe el lote');$('enL').focus();return}
+    if(!(Number(n)>0)){toast('Escribe el total de piezas');$('enN').focus();return}
+    act('entrada',{sec:s.n,lote,n,id:x?.id||'',ini:h?$('enA').value.trim():'',fin:h?$('enB').value.trim():''},'Lote '+lote+' guardado',()=>dlg.close())};
+}
 async function camForm(volver){
   if(busy)return;
   show('Sacar cámara','<p class="note" style="margin-top:0">Leyendo las cámaras de la APP CALIDAD…</p>');
@@ -663,7 +683,9 @@ function drawRes(){
   const cols=R.tareas.map(s=>s.n).concat('Por asignar').filter(n=>bySec[n]),ps=Object.keys(byP).sort((a,b)=>a.localeCompare(b,'es'));
   const tot=c=>ps.reduce((s,p)=>s+(byP[p][c]||0),0);
   const per=R.desde===R.hasta?new Date(R.desde+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):`del ${R.desde.split('-').reverse().join('/')} al ${R.hasta.split('-').reverse().join('/')}`;
-  $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${dl}${mt}
+  const EN=R.entradas||[],jh=(n,h)=>h?nf(Math.round(n/h)):'—',pv={};EN.forEach(x=>{const o=pv[x.prov||'Sin proveedor']??={l:0,n:0,h:0,hp:0};o.l++;o.n+=x.n;o.h+=x.h;o.hp+=x.hp});
+  const enT=EN.length?`<h2 class="sub">Entrada de jamón por lote</h2><div class="scroll" style="margin-bottom:24px"><table id="tblE"><thead><tr><th>Fecha</th><th>Lote</th><th>Proveedor</th><th>Piezas</th><th>Tiempo</th><th>Jamones/hora</th><th>Personas</th><th>Jamones/hora por persona</th></tr></thead><tbody>${EN.map(x=>`<tr><td>${esc(x.fecha.split('-').reverse().join('/'))}</td><td>${esc(x.lote)}</td><td>${esc(x.prov||'—')}</td><td>${nf(x.n)}</td>${tdh(x.h)}<td><b>${jh(x.n,x.h)}</b></td><td>${x.g}</td><td>${jh(x.n,x.hp)}</td></tr>`).join('')}</tbody></table></div>${EN.length>1?`<h2 class="sub">Entrada de jamón por proveedor</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Proveedor</th><th>Lotes</th><th>Piezas</th><th>Tiempo</th><th>Jamones/hora</th><th>Jamones/hora por persona</th></tr></thead><tbody>${Object.entries(pv).sort((a,b)=>b[1].n/b[1].h-a[1].n/a[1].h).map(([p,o])=>`<tr><td>${esc(p)}</td><td>${o.l}</td><td>${nf(o.n)}</td>${tdh(o.h)}<td><b>${jh(o.n,o.h)}</b></td><td>${jh(o.n,o.hp)}</td></tr>`).join('')}</tbody></table></div>`:''}`:'';
+  $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${enT}${dl}${mt}
    ${R.obs&&R.obs.length?`<h2 class="sub">Observaciones e incidencias</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Sección</th><th>Observación</th><th>Responsable</th></tr></thead><tbody>${R.obs.map(o=>`<tr><td>${esc(o.fecha.split('-').reverse().join('/'))}</td><td>${esc(o.h)}</td><td>${esc(o.sec)}</td><td class="wrap">${esc(o.txt)}</td><td>${esc(o.resp)}</td></tr>`).join('')}</tbody></table></div>`:''}
    <h2 class="sub">Horas por tarea</h2><div class="bars">${tk.length?tk.map(([k,h])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span></div>`).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
    <h2 class="sub">Horas por persona y sección</h2>
@@ -722,6 +744,8 @@ $('board').addEventListener('click',e=>{
   const oq=e.target.closest('[data-obs]');if(oq){act('obsQuitar',{id:oq.dataset.obs},'Observación quitada');return}
   if(e.target.id==='pcBtn'){const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
   const ex=e.target.closest('[data-ex]');if(ex){loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
+  if(e.target.id==='entBtn'){entForm(D.tareas.find(x=>x.n===sec));return}
+  const en=e.target.closest('[data-ent]');if(en){entForm(D.tareas.find(x=>x.n===sec),en.dataset.ent);return}
   if(e.target.id==='viaBtn'){pickName(sec,null);return}
   const vj=e.target.closest('[data-via]');if(vj){viajeMenu(vj.dataset.via);return}
   const li=e.target.closest('[data-libre]');if(li){tareaMenu(li.dataset.libre);return}
@@ -762,7 +786,7 @@ const TK=(()=>{
   }
   function abre(e){
     if(el&&el!==e)cambio();
-    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^dl/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
+    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^(dl|en[LAB]$)/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
     caja.hidden=false;pinta();requestAnimationFrame(()=>el&&el.scrollIntoView({block:'center'}));
   }
   function cambio(){if(el&&sucio){sucio=false;if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}))}}
