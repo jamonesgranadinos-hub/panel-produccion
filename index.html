@@ -96,6 +96,7 @@ thead th{color:var(--mut)}
 tbody tr:last-child td{border-bottom:0;font-weight:700}
 .bars{margin:0 0 24px;display:grid;gap:6px}
 .bar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) 116px;gap:10px;align-items:center;font-size:16px}
+.tk>summary{cursor:pointer;list-style:none;min-height:44px;border-radius:8px}.tk>summary::-webkit-details-marker{display:none}.tk>summary>span:first-child{font-weight:700;color:var(--brand)}.tk>summary>span:first-child::before{content:'▸ '}.tk[open]>summary>span:first-child::before{content:'▾ '}.bars>.bar,.tk>summary{min-height:44px;font-weight:700}.bar.sb{padding:4px 0;font-weight:400}.bar.sb>span:first-child{padding-left:22px}.bar.sb i{height:12px;opacity:.55}
 .bar i{display:block;height:18px;background:var(--brand);border-radius:4px}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 h2.sub{font-size:24px;margin:8px 0 12px}
@@ -672,12 +673,13 @@ async function loadRes(){
   $('resBody').innerHTML='<p class="note">Cargando…</p>';
   try{R=await call('resumen',{desde:d,hasta:h});drawRes()}catch(e){$('resBody').innerHTML='';toast(e.message)}
 }
+const TKA=new Set(); // tareas desplegadas en «Horas por tarea»: siguen abiertas al actualizar el resumen
 function drawRes(){
   const byP={},byT={},bySec={};
   const noC={};R.tareas.forEach(s=>{if(s.noCuenta)noC[s.n]=s.noCuenta});
   for(const r of R.registros){
     (byP[r.p]??={})[r.sec]=(byP[r.p][r.sec]||0)+r.h;
-    const k=r.sub?r.sec+' › '+r.sub:r.sec;byT[k]=(byT[k]||0)+r.h;
+    const T=byT[r.sec]??={h:0,s:{}};T.h+=r.h;if(r.sub)T.s[r.sub]=(T.s[r.sub]||0)+r.h;
     const b=bySec[r.sec]??={h:0,ppl:new Set(),hp:0,ppp:new Set(),hn:0};b.h+=r.h;b.ppl.add(r.p);
     if(noC[r.sec]?.includes(r.sub))b.hn+=r.h;else{b.hp+=r.h;b.ppp.add(r.p)}
   }
@@ -702,7 +704,8 @@ function drawRes(){
     const ra=s.pcs==='lote'?(tipoTxt[s.n]||''):s.pcs==='art'&&R.piezasArt?.[s.n]?' ('+s.arts.filter(a=>a in R.piezasArt[s.n]).map(a=>esc(a)+' '+R.piezasArt[s.n][a]).join(', ')+')':'';
     return`<div class="kpi"><h3>${esc(s.n)}</h3><div class="n">${r} ${uni(s)}/hora</div><p>${pc??'Sin apuntar'}${pc?' '+uni(s):''}${ra} · ${b.ppp.size} ${b.ppp.size===1?'persona':'personas'} · ${fh(b.hp)} trabajadas${exT}${b.hn?` (sin contar ${fh(b.hn)} de ${(s.noCuenta||[]).map(x=>esc(x.toLowerCase())).join(', ')})`:''}</p></div>`}).join('')
     +`<div class="kpi alt"><h3>Cierres automáticos</h3><div class="n">${auto}</div><p>Registros que cerró el sistema al acabar el turno (alguien no marcó «Salgo» ni cambió de tarea)</p></div>`;
-  const tk=Object.entries(byT).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...tk.map(x=>x[1]));
+  const tk=Object.entries(byT).sort((a,b)=>b[1].h-a[1].h),mx=Math.max(1,...tk.map(x=>x[1].h));
+  const barra=(n,h)=>`<span>${esc(n)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span>`;
   const cols=R.tareas.map(s=>s.n).concat('Por asignar').filter(n=>bySec[n]),ps=Object.keys(byP).sort((a,b)=>a.localeCompare(b,'es'));
   const tot=c=>ps.reduce((s,p)=>s+(byP[p][c]||0),0);
   const per=R.desde===R.hasta?new Date(R.desde+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):`del ${R.desde.split('-').reverse().join('/')} al ${R.hasta.split('-').reverse().join('/')}`;
@@ -710,7 +713,7 @@ function drawRes(){
   const enT=EN.length?`<h2 class="sub">Entrada de jamón por lote</h2><div class="scroll" style="margin-bottom:24px"><table id="tblE"><thead><tr><th>Fecha</th><th>Lote</th><th>Proveedor</th><th>Piezas</th><th>Tiempo</th><th>Jamones/hora</th><th>Personas</th><th>Jamones/hora por persona</th></tr></thead><tbody>${EN.map(x=>`<tr><td>${esc(x.fecha.split('-').reverse().join('/'))}</td><td>${esc(x.lote)}</td><td>${esc(x.prov||'—')}</td><td>${nf(x.n)}</td>${tdh(x.h)}<td><b>${jh(x.n,x.h)}</b></td><td>${x.g}</td><td>${jh(x.n,x.hp)}</td></tr>`).join('')}</tbody></table></div>${EN.length>1?`<h2 class="sub">Entrada de jamón por proveedor</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Proveedor</th><th>Lotes</th><th>Piezas</th><th>Tiempo</th><th>Jamones/hora</th><th>Jamones/hora por persona</th></tr></thead><tbody>${Object.entries(pv).sort((a,b)=>b[1].n/b[1].h-a[1].n/a[1].h).map(([p,o])=>`<tr><td>${esc(p)}</td><td>${o.l}</td><td>${nf(o.n)}</td>${tdh(o.h)}<td><b>${jh(o.n,o.h)}</b></td><td>${jh(o.n,o.hp)}</td></tr>`).join('')}</tbody></table></div>`:''}`:'';
   $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${enT}${dl}${mt}
    ${R.obs&&R.obs.length?`<h2 class="sub">Observaciones e incidencias</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Sección</th><th>Observación</th><th>Responsable</th></tr></thead><tbody>${R.obs.map(o=>`<tr><td>${esc(o.fecha.split('-').reverse().join('/'))}</td><td>${esc(o.h)}</td><td>${esc(o.sec)}</td><td class="wrap">${esc(o.txt)}</td><td>${esc(o.resp)}</td></tr>`).join('')}</tbody></table></div>`:''}
-   <h2 class="sub">Horas por tarea</h2><div class="bars">${tk.length?tk.map(([k,h])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span></div>`).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
+   <h2 class="sub">Horas por tarea</h2><p class="note" style="margin-top:0">Pulsa en una tarea para ver sus subtareas.</p><div class="bars">${tk.length?tk.map(([k,T])=>{const ss=Object.entries(T.s).sort((a,b)=>b[1]-a[1]);return ss.length?`<details class="tk" data-tk="${esc(k)}"${TKA.has(k)?' open':''}><summary class="bar">${barra(k,T.h)}</summary>${ss.map(([u,h])=>`<div class="bar sb">${barra(u,h)}</div>`).join('')}</details>`:`<div class="bar">${barra(k,T.h)}</div>`}).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
    ${varios?'':`<h2 class="sub">Registros del día</h2><p class="note" style="margin-top:0">Si alguien se despistó al marcar, pulsa «Corregir» y pon la hora en la que empezó de verdad.</p><div class="scroll" style="margin-bottom:24px"><table id="tblH"><thead><tr><th>Persona</th><th>Tarea</th><th>Empieza</th><th>Termina</th><th>Horas</th><th></th></tr></thead><tbody>${[...R.registros].sort((a,b)=>a.p.localeCompare(b.p,'es')||a.desde-b.desde).map(r=>`<tr><td>${esc(r.p)}</td><td>${esc(r.sub?r.sec+' › '+r.sub:r.sec)}</td><td>${hm(r.desde)}${r.corr?` <small class="note" title="${esc(r.corr)}">corregida</small>`:''}</td><td>${r.hasta?hm(r.hasta):'—'}</td>${tdh(r.h)}<td>${r.id?`<button class="oq" data-hr="${esc(r.id)}">Corregir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
    <h2 class="sub">Horas por persona y sección</h2>
    <div class="row" style="margin:0 0 10px"><button id="copyT">Copiar tabla para Excel</button><button id="copyR">Copiar todos los registros</button></div>
@@ -777,6 +780,7 @@ $('board').addEventListener('click',e=>{
   const t=e.target.closest('.task');if(t)pickName(t.dataset.s,t.dataset.u||null);
 });
 $('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre],[data-via]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
+$('resBody').addEventListener('toggle',e=>{const k=e.target.dataset?.tk;if(k)e.target.open?TKA.add(k):TKA.delete(k)},true);
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
   const hr=e.target.closest('[data-hr]');if(hr){const r=R.registros.find(x=>x.id===hr.dataset.hr);horaForm({id:r.id,p:r.p,t:r.sub?r.sec+' › '+r.sub:r.sec,a:r.desde,b:r.hasta});return}
