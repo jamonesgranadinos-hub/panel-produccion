@@ -81,7 +81,7 @@ dialog::backdrop{background:rgba(27,26,51,.55)}
 .tasks button{text-align:left;min-height:60px;color:var(--ink);border-color:var(--line)}
 .tasks h4{grid-column:1/-1;margin:10px 0 0;font-size:18px;color:var(--brand)}
 label{display:block;font-weight:700;margin-top:12px}
-input[type=number],#enL,#enA,#enB{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
+input[type=number],#enL,#enA,#enB,#hrA{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-bottom:24px}
 .kpi{background:var(--card);border:2px solid var(--brand);border-radius:22px;padding:18px 22px}
 .kpi h3{font-size:22px}
@@ -131,6 +131,7 @@ td.wrap{white-space:normal;min-width:240px}
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .chk label{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .chk input{width:22px;height:22px}
+.rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.rp button{min-height:66px;text-align:left;font-size:18px;padding:8px 12px}#tblH th:nth-child(2),#tblH td:nth-child(2){text-align:left}#tblH tr:last-child td{font-weight:400}.rp small{display:block;font-weight:500;font-size:14px;opacity:.85}.rp button:disabled{opacity:.4}.rp .falta{background:#fff3e0;color:#7a4300;border-color:#e08a00}
 table.prop td,table.prop th{text-align:left;white-space:normal}
 table.prop tbody tr:last-child td{font-weight:400}
 .board>.chk label small{font-weight:400;color:var(--mut);font-size:14px;margin-left:auto}
@@ -381,11 +382,22 @@ function pickName(s,u){
 function personMenu(id){
   const c=open(id);
   show(pname(id),`<p>Ahora en <b>${esc(c?key(c):'ninguna tarea')}</b>${c?' desde las '+hm(c.desde):''}.</p>${c?'<p class="note">«Salgo» es para irse de verdad: queda como hora de salida en el registro de jornada.</p>':''}
-   <div class="row"><button class="big" id="out">Salgo</button>${person(id)?'<button id="chg">Cambiar de tarea</button>':''}</div>`);
+   <div class="row"><button class="big" id="out">Salgo</button>${person(id)?'<button id="chg">Cambiar de tarea</button>':''}${c&&ger()?'<button id="hrB">Corregir la hora de empezar</button>':''}</div>`);
   $('dB').onclick=e=>{
     if(e.target.id==='out')act('salir',{p:id},pname(id)+' ha salido',()=>dlg.close());
     if(e.target.id==='chg')tareaMenu(id);
+    if(e.target.id==='hrB')horaForm({id:c.id,p:pname(id),t:key(c),a:c.desde,b:0});
   };
+}
+/* Gerencia: corregir cuándo empezó alguien una tarea */
+function horaForm(x){
+  show('Corregir hora · '+x.p,`<p style="margin-top:0"><b>${esc(x.t)}</b><br>Empezó a las <b>${hm(x.a)}</b>${x.b?` y terminó a las ${hm(x.b)}`:' y sigue en ella'}.</p>
+   <label for="hrA">Hora correcta de empezar</label><input type="text" id="hrA" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="08:00" value="${hm(x.a)}">
+   <p class="note">Si venía directamente de otra tarea, esa terminará a la nueva hora. La jornada de Recursos Humanos se actualiza en unos 5 minutos.</p>
+   <div class="row"><button class="big" id="hrOk">Guardar</button></div>`);
+  $('dB').onclick=async e=>{if(e.target.id!=='hrOk')return;const v=$('hrA').value.trim();if(!v){toast('Escribe la hora');return}
+    if(await act('regHora',{id:x.id,ini:v},'Hora corregida',()=>dlg.close())&&R&&!$('res')?.hidden)loadRes()};
+  $('hrA').select();
 }
 function viajeMenu(id){
   const c=open(id);if(!c)return;const n=c.c||pname(id);
@@ -508,43 +520,54 @@ function obsForm(s){
     act('obs',{sec:s.n,p,txt},'Observación guardada',()=>dlg.close())};
 }
 /* ── Reparto de puestos ── */
-function repForm(s,puestosPrev){
+/* Paso 1: puestos (al tocar uno de elección manual, p. ej. Torillo, se elige ahí mismo quién va). Paso 2: trabajadores. Después, la app reparte. */
+function repForm(s,puestosPrev,fijosPrev,marcados){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-  const guard=puestosPrev||store.get('puestos:'+s.n),marc=u=>guard?guard.includes(u):u!=='Apoyo';
-  show('Repartir tareas · '+s.n+' · paso 1 de 2',`<h4 class="lh" style="margin-top:0">¿Qué puestos hay que cubrir? · <span id="rpN">0</span></h4>
-   <div class="chk">${s.subs.map((u,i)=>`<label><input type="checkbox" id="rp${i}" value="${esc(u)}"${marc(u)?' checked':''}> ${esc(u)}${u==='Apoyo'?'<small>si sobra gente</small>':''}</label>`).join('')}</div>
-   <div class="row"><button class="big" id="rpSig">Siguiente: operarios</button></div>`);
-  const sel=()=>s.subs.filter((u,i)=>$('rp'+i).checked);
-  const cuenta=()=>{$('rpN').textContent=sel().filter(u=>u!=='Apoyo').length+' marcados'};cuenta();
-  $('dB').onchange=cuenta;
-  $('dB').onclick=e=>{if(e.target.id!=='rpSig')return;
-    const puestos=sel();
-    if(!puestos.length){toast('Marca al menos un puesto');return}
-    store.set('puestos:'+s.n,puestos);opsForm(s,puestos)};
+  const man=s.manuales||[],guard=puestosPrev||store.get('puestos:'+s.n);
+  const sel=new Set(s.subs.filter(u=>guard?guard.includes(u):u!=='Apoyo'));
+  const disp=D.personas.filter(p=>!open(p.id)?.viaje);
+  // Quién va a cada puesto manual: lo ya elegido o quien esté ahora en ese puesto
+  const quien={};man.forEach(u=>{const f=(fijosPrev||[]).find(x=>x.sub===u)?.p||(!fijosPrev&&disp.find(p=>{const c=open(p.id);return c&&c.sec===s.n&&c.sub===u})?.id);if(f)quien[u]=f});
+  const pinta=()=>{
+    const n=s.subs.filter(u=>sel.has(u)&&u!=='Apoyo').length;
+    show(s.n+' · paso 1 de 2',`<h4 class="lh" style="margin-top:0">¿Qué tareas se van a hacer? · <span id="rpN">${n} ${n===1?'marcada':'marcadas'}</span></h4>
+     <div class="rp">${s.subs.map(u=>{const on=sel.has(u),m=man.includes(u);return`<button type="button" data-u="${esc(u)}" class="${on?'sel':''}${on&&m&&!quien[u]?' falta':''}" aria-pressed="${on}">${on?'✓ ':''}${esc(u)}${m?`<small>${on?(quien[u]?esc(pname(quien[u])):'Toca para elegir quién'):'Se elige quién va'}</small>`:u==='Apoyo'?'<small>Si sobra gente</small>':''}</button>`}).join('')}</div>
+     <div class="row"><button class="big" id="rpSig">Siguiente: trabajadores</button></div>`);
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;
+      if(u){if(man.includes(u))return elige(u);sel.has(u)?sel.delete(u):sel.add(u);return pinta()}
+      if(b.id!=='rpSig')return;
+      const puestos=s.subs.filter(x=>sel.has(x));
+      if(!puestos.length){toast('Marca al menos una tarea');return}
+      const f=puestos.find(x=>man.includes(x)&&!quien[x]);if(f)return elige(f);
+      store.set('puestos:'+s.n,puestos);opsForm(s,puestos,marcados,puestos.filter(x=>man.includes(x)).map(x=>({sub:x,p:quien[x]})))}};
+  const elige=u=>{
+    show('¿Quién va a '+u+'?',`<div class="rp">${disp.map(p=>{const c=open(p.id),o=man.find(x=>x!==u&&sel.has(x)&&quien[x]===p.id);return`<button type="button" data-id="${esc(p.id)}" class="${sel.has(u)&&quien[u]===p.id?'sel':''}"${o?' disabled':''}>${esc(p.c)}<small>${esc(o||(c&&!libre(p.id)?c.sub||c.sec:PA))}</small></button>`}).join('')}</div>
+     <div class="row"><button id="rpVuelve">‹ Volver</button>${sel.has(u)?`<button id="rpQuita">Hoy no hay ${esc(u)}</button>`:''}</div>`);
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+      if(b.dataset.id){sel.add(u);quien[u]=b.dataset.id}
+      else if(b.id==='rpQuita'){sel.delete(u);delete quien[u]}
+      else if(b.id!=='rpVuelve')return;
+      pinta()}};
+  pinta();
 }
-function opsForm(s,puestos,marcados,fijosPrev){
-  const man=(s.manuales||[]).filter(u=>puestos.includes(u));
-  const donde=id=>{const c=open(id);return libre(id)?PA:c.sec===s.n?(c.sub||c.sec):c.sec};
+function opsForm(s,puestos,marcados,fijos){
   const orden=id=>{const c=open(id);return libre(id)?1:c.sec===s.n?0:2};
-  const gente=D.personas.filter(p=>!open(p.id)?.viaje).sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
-  const nP=puestos.filter(u=>u!=='Apoyo').length;
-  show('Repartir tareas · '+s.n+' · paso 2 de 2',`<p class="note" style="margin-top:0">Puestos: <b>${esc(puestos.join(', '))}</b></p>
-   <h4 class="lh">¿Qué operarios van a trabajar? · <span id="rqN">0</span> de ${nP} puestos</h4>
-   <div class="chk">${gente.map((id,i)=>`<label><input type="checkbox" id="rq${i}" value="${esc(id)}"${(marcados?marcados.includes(id):open(id)?.sec===s.n)?' checked':''}> ${esc(pname(id))}<small>${esc(donde(id))}</small></label>`).join('')}</div>
-   ${man.map((u,j)=>`<h4 class="lh">¿Quién va a ${esc(u)}? <small class="note">(lo elige el encargado)</small></h4><select id="fj${j}" class="fj"><option value="">Elige el operario</option>${gente.map(id=>`<option value="${esc(id)}"${fijosPrev&&fijosPrev.find(x=>x.sub===u)?.p===id?' selected':''}>${esc(pname(id))}</option>`).join('')}</select>`).join('')}
-   <div class="row"><button class="big" id="rpOk">Asignar tareas</button><button id="rqAtras">‹ Puestos</button></div>`);
-  const ops=()=>gente.filter((id,i)=>$('rq'+i).checked);
-  const cuenta=()=>{$('rqN').textContent=ops().length};cuenta();
-  // Al elegir a alguien para un puesto manual, queda marcado como operario.
-  $('dB').onchange=e=>{if(e.target.classList.contains('fj')&&e.target.value){const i=gente.indexOf(e.target.value);if(i>=0)$('rq'+i).checked=true}cuenta()};
-  $('dB').onclick=e=>{
-    if(e.target.id==='rqAtras'){repForm(s,puestos);return}
-    if(e.target.id!=='rpOk')return;
-    const personas=ops(),fijos=man.map((u,j)=>({sub:u,p:$('fj'+j).value}));
-    if(!personas.length){toast('Marca al menos un operario');return}
-    const falta=fijos.find(x=>!x.p);if(falta){toast('Elige quién va a '+falta.sub);return}
-    if(new Set(fijos.map(x=>x.p)).size<fijos.length){toast('Una persona no puede ir a dos puestos');return}
-    propForm(s,puestos,personas,fijos)};
+  const donde=id=>{const c=open(id);return libre(id)?PA:c.sec===s.n?(c.sub||c.sec):c.sec};
+  const gente=D.personas.filter(p=>!open(p.id)?.viaje&&!fijos.some(x=>x.p===p.id)).sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
+  const resto=puestos.filter(u=>u!=='Apoyo'&&!fijos.some(x=>x.sub===u)),sel=new Set(gente.filter(id=>marcados?marcados.includes(id):open(id)?.sec===s.n));
+  const pinta=()=>{const arriba=$('dB').scrollTop;
+    show(s.n+' · paso 2 de 2',`${fijos.length?`<p class="note" style="margin-top:0">Ya elegidos: ${fijos.map(x=>`<b>${esc(pname(x.p))}</b> en ${esc(x.sub)}`).join(' · ')}</p>`:''}
+     <h4 class="lh"${fijos.length?'':' style="margin-top:0"'}>¿Quién más va a trabajar? · <span id="rqN">${sel.size} ${sel.size===1?'elegido':'elegidos'} para ${resto.length} ${resto.length===1?'tarea':'tareas'}</span></h4>
+     <div class="rp">${gente.map(id=>`<button type="button" data-id="${esc(id)}" class="${sel.has(id)?'sel':''}" aria-pressed="${sel.has(id)}">${sel.has(id)?'✓ ':''}${esc(pname(id))}<small>${esc(donde(id))}</small></button>`).join('')}</div>
+     <div class="row"><button class="big" id="rpOk">Asignar puestos</button><button id="rqAtras">‹ Tareas</button></div>`);
+    $('dB').scrollTop=arriba;
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+      if(id){sel.has(id)?sel.delete(id):sel.add(id);return pinta()}
+      if(b.id==='rqAtras')return repForm(s,puestos,fijos,[...sel]);
+      if(b.id!=='rpOk')return;
+      if(!sel.size&&(resto.length||!fijos.length)){toast('Elige al menos un trabajador');return}
+      propForm(s,puestos,[...fijos.map(x=>x.p),...gente.filter(x=>sel.has(x))],fijos)}};
+  pinta();
 }
 async function propForm(s,puestos,personas,fijos){
   if(busy)return;busy=true;dlg.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -688,6 +711,7 @@ function drawRes(){
   $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${enT}${dl}${mt}
    ${R.obs&&R.obs.length?`<h2 class="sub">Observaciones e incidencias</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Sección</th><th>Observación</th><th>Responsable</th></tr></thead><tbody>${R.obs.map(o=>`<tr><td>${esc(o.fecha.split('-').reverse().join('/'))}</td><td>${esc(o.h)}</td><td>${esc(o.sec)}</td><td class="wrap">${esc(o.txt)}</td><td>${esc(o.resp)}</td></tr>`).join('')}</tbody></table></div>`:''}
    <h2 class="sub">Horas por tarea</h2><div class="bars">${tk.length?tk.map(([k,h])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span></div>`).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
+   ${varios?'':`<h2 class="sub">Registros del día</h2><p class="note" style="margin-top:0">Si alguien se despistó al marcar, pulsa «Corregir» y pon la hora en la que empezó de verdad.</p><div class="scroll" style="margin-bottom:24px"><table id="tblH"><thead><tr><th>Persona</th><th>Tarea</th><th>Empieza</th><th>Termina</th><th>Horas</th><th></th></tr></thead><tbody>${[...R.registros].sort((a,b)=>a.p.localeCompare(b.p,'es')||a.desde-b.desde).map(r=>`<tr><td>${esc(r.p)}</td><td>${esc(r.sub?r.sec+' › '+r.sub:r.sec)}</td><td>${hm(r.desde)}${r.corr?` <small class="note" title="${esc(r.corr)}">corregida</small>`:''}</td><td>${r.hasta?hm(r.hasta):'—'}</td>${tdh(r.h)}<td>${r.id?`<button class="oq" data-hr="${esc(r.id)}">Corregir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
    <h2 class="sub">Horas por persona y sección</h2>
    <div class="row" style="margin:0 0 10px"><button id="copyT">Copiar tabla para Excel</button><button id="copyR">Copiar todos los registros</button></div>
    <div class="scroll"><table id="tbl"><thead><tr><th>Persona</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
@@ -735,7 +759,7 @@ async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Cop
 
 /* ── Eventos ── */
 $('board').addEventListener('click',e=>{
-  const o=e.target.closest('[data-open]');if(o){sec=o.dataset.open;drawBoard();scrollTo(0,0);return}
+  const o=e.target.closest('[data-open]');if(o){sec=o.dataset.open;drawBoard();scrollTo(0,0);const s=D.tareas.find(x=>x.n===sec);if(s?.rep&&D.abierto&&!ger()&&!D.abiertos.some(x=>x.sec===sec))repForm(s);return}
   if(e.target.id==='goBack'){sec=null;drawBoard();return}
   if(e.target.id==='repBtn'){repForm(D.tareas.find(x=>x.n===sec));return}
   if(e.target.id==='camBtn'){camForm();return}
@@ -755,6 +779,7 @@ $('board').addEventListener('click',e=>{
 $('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre],[data-via]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
+  const hr=e.target.closest('[data-hr]');if(hr){const r=R.registros.find(x=>x.id===hr.dataset.hr);horaForm({id:r.id,p:r.p,t:r.sub?r.sec+' › '+r.sub:r.sec,a:r.desde,b:r.hasta});return}
   if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',fx(r.h),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
 });
 $('dX').onclick=()=>dlg.close();
@@ -786,7 +811,7 @@ const TK=(()=>{
   }
   function abre(e){
     if(el&&el!==e)cambio();
-    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^(dl|en[LAB]$)/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
+    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^(dl|en[LAB]$|hrA$)/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
     caja.hidden=false;pinta();requestAnimationFrame(()=>el&&el.scrollIntoView({block:'center'}));
   }
   function cambio(){if(el&&sucio){sucio=false;if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}))}}
