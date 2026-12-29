@@ -25,6 +25,7 @@ header.top{background:#fff;color:var(--brand);border-bottom:4px solid var(--rojo
 .marca{flex:1 1 260px;font-family:var(--display);font-weight:800;font-size:clamp(24px,2.6vw,32px);line-height:1.1}
 .marca small{display:block;font:400 15px var(--texto);color:var(--mut)}
 .hora{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.perfil{position:relative}.perfil>button{display:flex;align-items:center;gap:8px}.pfM{position:absolute;right:0;top:calc(100% + 8px);z-index:20;display:grid;gap:8px;width:max-content;padding:10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(27,26,51,.22)}.pfM[hidden]{display:none}.pfM button{text-align:left}@media(max-width:560px){.hora{flex:1 1 100%}.perfil{margin-left:auto}.perfil>button{padding:0 14px}.perfil>button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .clock{font-family:var(--display);font-size:clamp(34px,4vw,48px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .pill{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--brand-l);color:var(--brand);font-weight:700;font-size:15px}
 .pill.warn{background:var(--warn-l);color:var(--warn)}
@@ -42,6 +43,9 @@ main{max-width:1600px;margin:auto;padding-block:18px 32px}
 .back h2{font-size:clamp(28px,3vw,36px);font-weight:800}
 .detail{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
 .task{display:block;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;min-height:130px;cursor:pointer}
+.task.aparte{grid-column:1/-1;min-height:0;border:2px dashed #b36b00;background:#fff8ec}.apL{display:block;font-weight:700;font-size:14px;color:#7a4300}.apt{margin-top:18px;padding-top:14px;border-top:2px dashed #b36b00}.apt .lh{margin:0 0 8px;color:#7a4300}.apt button{min-height:62px;text-align:left;font-size:18px;padding:8px 14px;border-color:#b36b00;color:#7a4300;background:#fff8ec}.apt small{display:block;font-weight:500;font-size:14px}
+dialog:has(.rgT){width:min(1180px,calc(100vw - 24px))}#rpD th{white-space:normal;vertical-align:bottom}
+.rgT{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding-bottom:14px;border-bottom:1.5px solid var(--line)}
 .task:hover{border-color:var(--brand)}
 .task b{display:flex;justify-content:space-between;gap:8px;font:700 21px var(--display)}
 .task b span{font:700 16px var(--texto);color:var(--mut)}
@@ -132,7 +136,7 @@ td.wrap{white-space:normal;min-width:240px}
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .chk label{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .chk input{width:22px;height:22px}
-.rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.rp button{min-height:66px;text-align:left;font-size:18px;padding:8px 12px}#tblH th:nth-child(2),#tblH td:nth-child(2){text-align:left}#tblH tr:last-child td{font-weight:400}.rp small{display:block;font-weight:500;font-size:14px;opacity:.85}.rp button:disabled{opacity:.4}.rp .falta{background:#fff3e0;color:#7a4300;border-color:#e08a00}
+.rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.rp button{min-height:66px;text-align:left;font-size:18px;padding:8px 12px}#tblH{list-style:none;margin:0;padding:0}#tblH li{display:grid;grid-template-columns:minmax(0,1fr) 150px 116px;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}#tblH li:last-child{border-bottom:0}#tblH span{display:block;font-size:15px;color:var(--mut)}#tblH .hh{font-weight:700;font-variant-numeric:tabular-nums}#tblH .hh span{font-weight:400}@media(max-width:560px){#tblH li{grid-template-columns:minmax(0,1fr) 116px}#tblH li>div:first-child{grid-column:1/-1}}.rp small{display:block;font-weight:500;font-size:14px;opacity:.85}.rp button:disabled{opacity:.4}.rp .falta{background:#fff3e0;color:#7a4300;border-color:#e08a00}
 table.prop td,table.prop th{text-align:left;white-space:normal}
 table.prop tbody tr:last-child td{font-weight:400}
 .board>.chk label small{font-weight:400;color:var(--mut);font-size:14px;margin-left:auto}
@@ -173,14 +177,12 @@ dialog.ancho{width:min(1180px,calc(100vw - 24px));max-width:none}dialog.ancho .t
 <header class="top band">
   <div>
     <div class="marca"><img src="logo.png" alt="" class="logo" onerror="this.remove()"><span>Panel de producción<small>Jamones Granadinos · <span id="who">…</span></small></span></div>
-    <div class="hora"><div class="clock" id="clock">--:--</div><span class="pill" id="state">Conectando…</span></div>
+    <div class="hora"><div class="clock" id="clock">--:--</div><span class="pill" id="state">Conectando…</span><div class="perfil" id="perf" hidden><button type="button" id="pfB" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.900 2.400 8.500 7z"/></svg><span>Mi perfil</span></button><div class="pfM" id="pfM" hidden><button type="button" id="tClave">Cambiar contraseña</button><button type="button" id="tSalir">Salir de gerencia</button></div></div></div>
   </div>
 </header>
 <nav class="tabs band" id="tabs" hidden>
   <button id="tPanel" aria-pressed="true">Panel</button>
   <button id="tRes" aria-pressed="false" hidden>Resumen</button>
-  <button id="tClave" hidden>Cambiar contraseña</button>
-  <button id="tSalir" hidden>Salir de gerencia</button>
 </nav>
 
 <main class="band">
@@ -208,7 +210,8 @@ dialog.ancho{width:min(1180px,calc(100vw - 24px));max-width:none}dialog.ancho .t
       <label for="rH">Hasta</label><input type="date" id="rH">
       <button class="big" type="submit">Ver</button>
       <button type="button" id="rHoy">Hoy</button>
-      <button type="button" id="rReg">Registro de deshuesado</button>
+      <button type="button" id="rDia">Registros del día</button>
+      <button type="button" id="rReg">Registros de producción</button>
     </form>
     <div id="resBody"></div>
   </section>
@@ -253,12 +256,12 @@ async function call(a,data={}){
 }
 
 /* ── Arranque ── */
-function mostrarMsg(t){for(const v of['vLogin','vPanel','vRes'])$(v).hidden=true;$('tabs').hidden=true;$('vMsg').hidden=false;$('msg').textContent=t;$('state').textContent='Sin acceso';clearInterval(poll)}
+function mostrarMsg(t){for(const v of['vLogin','vPanel','vRes'])$(v).hidden=true;$('tabs').hidden=$('perf').hidden=true;$('vMsg').hidden=false;$('msg').textContent=t;$('state').textContent='Sin acceso';clearInterval(poll)}
 async function boot(){
   if(!CONF.s){mostrarMsg('Abre el enlace que te ha mandado la oficina.');return}
   if(CONF.g&&!TOK){return login()}
   if(!CONF.g&&!CONF.k){mostrarMsg('Abre el enlace que te ha mandado la oficina.');return}
-  $('vLogin').hidden=true;$('vMsg').hidden=true;$('tabs').hidden=!ger();
+  $('vLogin').hidden=true;$('vMsg').hidden=true;$('tabs').hidden=$('perf').hidden=!ger();
   await refresh();
   clearInterval(poll);poll=setInterval(refresh,20000);
 }
@@ -269,7 +272,7 @@ async function refresh(){
 
 /* ── Gerencia: crear usuario / entrar ── */
 async function login(){
-  for(const v of['vPanel','vRes','vMsg'])$(v).hidden=true;$('tabs').hidden=true;$('vLogin').hidden=false;$('who').textContent='Gerencia';$('state').textContent='Sin sesión';
+  for(const v of['vPanel','vRes','vMsg'])$(v).hidden=true;$('tabs').hidden=$('perf').hidden=true;$('vLogin').hidden=false;$('who').textContent='Gerencia';$('state').textContent='Sin sesión';
   let creado=true;
   try{creado=(await call('gEstado')).creado}catch(e){toast(e.message)}
   $('lTit').textContent=creado?'Entrar como gerencia':'Crear el usuario de gerencia';
@@ -309,11 +312,11 @@ function draw(){
   if(!D)return;
   $('who').textContent=ger()?'Gerencia':D.equipo;
   $('state').textContent=D.situacion.txt;$('state').className='pill'+(D.situacion.aviso?' warn':'');
-  $('tRes').hidden=$('tClave').hidden=$('tSalir').hidden=!ger();
+  $('tRes').hidden=!ger();
   if(!ger())view='panel';
   $('vPanel').hidden=view!=='panel';$('vRes').hidden=view!=='res';
   $('tPanel').setAttribute('aria-pressed',view==='panel');$('tRes').setAttribute('aria-pressed',view==='res');
-  $('tabs').hidden=!ger();
+  $('tabs').hidden=$('perf').hidden=!ger();
   if(view==='panel')drawBoard();else encaja();
 }
 function chips(s,u){
@@ -334,7 +337,8 @@ function pintaBoard(){
   $('hint').textContent=s.via?'':s.tie?'Toca Tienda y tu nombre para fichar la entrada. Al irte, toca tu nombre y pulsa «Salgo».':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
   const n=count(s.n);
   const viajan=D.abiertos.filter(e=>e.sec===s.n&&e.viaje);
-  const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b><button class="big" id="viaBtn">Sale de viaje…</button></div>${viajan.length?`<div class="ppl" style="margin-top:12px">${viajan.map(e=>`<button class="chip" data-via="${esc(e.p)}">${esc(e.c||pname(e.p))} · desde ${esc(desdeV(e))}</button>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Al volver, toca el nombre y pulsa «Ha vuelto». Los conductores también lo pueden apuntar con su móvil; aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.map(u=>`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}"><b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">+ apuntarme</span></div></div>`).join('')
+  const apS=s.aparte||[],tarj=u=>`<div class="task${apS.includes(u)?' aparte':''}" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}">${apS.includes(u)?'<small class="apL">Tarea aparte</small>':''}<b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">${apS.includes(u)?'+ elegir quién va':'+ apuntarme'}</span></div></div>`;
+  const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b><button class="big" id="viaBtn">Sale de viaje…</button></div>${viajan.length?`<div class="ppl" style="margin-top:12px">${viajan.map(e=>`<button class="chip" data-via="${esc(e.p)}">${esc(e.c||pname(e.p))} · desde ${esc(desdeV(e))}</button>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Al volver, toca el nombre y pulsa «Ha vuelto». Los conductores también lo pueden apuntar con su móvil; aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.filter(u=>!apS.includes(u)).map(tarj).join('')
     :`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}"><b>${esc(s.n)}<span>${n||''}</span></b><div class="ppl">${chips(s.n,null)}<span class="add">+ apuntarme</span></div></div>`);
   const pa=D.piezasArt?.[s.n]||{};
   const arts=s.pcs==='art'&&Object.keys(pa).length?`<span class="lots">${s.arts.filter(a=>a in pa).map(a=>`${esc(a)}: ${pa[a]}`).join(' · ')}</span>`:'';
@@ -349,7 +353,7 @@ function pintaBoard(){
   const camH=s.cam?`<div class="pcs"><span>Cámaras de hoy: <strong>${cm.length||'—'}</strong></span><div class="pbtns"><button class="big" id="camBtn">Vaciar cámara y mover a</button></div></div>${cm.length?`<div class="obs"><div class="obsH"><b>Movido hoy</b></div><ul>${cm.map(m=>`<li><span class="oh">${esc(m.h)}</span> <b>${esc(m.de)} → ${esc(m.a)}</b> · ${nf(m.n)} piezas${m.vacia?' · cámara vacía':''} <button class="oq" data-camq="${esc(m.id)}" aria-label="Quitar movimiento">Quitar</button><br><small class="note">Lotes ${esc(m.det)}</small></li>`).join('')}</ul></div>`:''}`:'';
   const ob=(D.obs||[]).filter(o=>o.sec===s.n);
   const obs=`<div class="obs"><div class="obsH"><b>Observaciones de hoy</b><button id="obsBtn">Añadir observación</button></div>${ob.length?`<ul>${ob.map(o=>`<li><span class="oh">${esc(o.h)}</span> ${esc(o.txt)} <span class="or">· ${esc(o.resp)}</span> <button class="oq" data-obs="${esc(o.id)}" aria-label="Quitar observación">Quitar</button></li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Ninguna. Apunta aquí cualquier incidencia que baje la producción (avería, falta de material, retraso de un camión…).</p>'}</div>`;
-  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${entH}${camH}${pc}${obs}</div>`;
+  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${entH}${camH}${pc}${apS.map(tarj).join('')}${obs}</div>`;
 }
 
 /* ── Ventanas ── */
@@ -391,13 +395,23 @@ function personMenu(id){
   };
 }
 /* Gerencia: corregir cuándo empezó alguien una tarea */
+/* Gerencia: lista de registros del día elegido en el Resumen, para corregir la hora de empezar */
+function regDia(){
+  if(!R)return;
+  if(R.desde!==R.hasta){toast('Para ver los registros, elige un solo día en «Desde» y «Hasta» y pulsa «Ver».',6000);return}
+  const xs=[...R.registros].sort((a,b)=>a.p.localeCompare(b.p,'es')||a.desde-b.desde);
+  show('Registros del '+new Date(R.desde+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}),xs.length?`<p class="note" style="margin-top:0">Si alguien se despistó al marcar, pulsa «Corregir» y pon la hora en la que empezó de verdad.</p><ul id="tblH">${xs.map(r=>`<li><div><b>${esc(r.p)}</b><span>${esc(r.sub?r.sec+' › '+r.sub:r.sec)}</span></div><div class="hh">${hm(r.desde)} – ${r.hasta?hm(r.hasta):'sigue'}<span>${fh(r.h)}${r.corr?` · <i title="${esc(r.corr)}">corregida</i>`:''}</span></div>${r.id?`<button data-hr="${esc(r.id)}">Corregir</button>`:''}</li>`).join('')}</ul>`:'<p class="note">No hay registros ese día.</p>');
+  $('dB').scrollTop=0;
+  $('dB').onclick=e=>{const b=e.target.closest('[data-hr]');if(!b)return;const r=R.registros.find(x=>x.id===b.dataset.hr);horaForm({id:r.id,p:r.p,t:r.sub?r.sec+' › '+r.sub:r.sec,a:r.desde,b:r.hasta,lista:$('dB').scrollTop+1})};
+}
 function horaForm(x){
   show('Corregir hora · '+x.p,`<p style="margin-top:0"><b>${esc(x.t)}</b><br>Empezó a las <b>${hm(x.a)}</b>${x.b?` y terminó a las ${hm(x.b)}`:' y sigue en ella'}.</p>
    <label for="hrA">Hora correcta de empezar</label><input type="text" id="hrA" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="08:00" value="${hm(x.a)}">
    <p class="note">Si venía directamente de otra tarea, esa terminará a la nueva hora. La jornada de Recursos Humanos se actualiza en unos 5 minutos.</p>
-   <div class="row"><button class="big" id="hrOk">Guardar</button></div>`);
-  $('dB').onclick=async e=>{if(e.target.id!=='hrOk')return;const v=$('hrA').value.trim();if(!v){toast('Escribe la hora');return}
-    if(await act('regHora',{id:x.id,ini:v},'Hora corregida',()=>dlg.close())&&R&&!$('res')?.hidden)loadRes()};
+   <div class="row"><button class="big" id="hrOk">Guardar</button>${x.lista?'<button id="hrV">‹ Volver a la lista</button>':''}</div>`);
+  const lista=()=>{regDia();$('dB').scrollTop=x.lista-1};
+  $('dB').onclick=async e=>{if(e.target.id==='hrV')return lista();if(e.target.id!=='hrOk')return;const v=$('hrA').value.trim();if(!v){toast('Escribe la hora');return}
+    if(await act('regHora',{id:x.id,ini:v},'Hora corregida',()=>dlg.close())&&R&&!$('res')?.hidden){await loadRes();if(x.lista&&!dlg.open)lista()}};
   $('hrA').select();
 }
 function viajeMenu(id){
@@ -524,20 +538,21 @@ function obsForm(s){
 /* Paso 1: puestos (al tocar uno de elección manual, p. ej. Torillo, se elige ahí mismo quién va). Paso 2: trabajadores. Después, la app reparte. */
 function repForm(s,puestosPrev,fijosPrev,marcados){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
-  const man=s.manuales||[],guard=puestosPrev||store.get('puestos:'+s.n);
-  const sel=new Set(s.subs.filter(u=>guard?guard.includes(u):u!=='Apoyo'));
+  const ap=s.aparte||[],subs=s.subs.filter(u=>!ap.includes(u)),man=s.manuales||[],guard=puestosPrev||store.get('puestos:'+s.n);
+  const sel=new Set(subs.filter(u=>guard?guard.includes(u):u!=='Apoyo'));
   const disp=D.personas.filter(p=>!open(p.id)?.viaje);
   // Quién va a cada puesto manual: lo ya elegido o quien esté ahora en ese puesto
   const quien={};man.forEach(u=>{const f=(fijosPrev||[]).find(x=>x.sub===u)?.p||(!fijosPrev&&disp.find(p=>{const c=open(p.id);return c&&c.sec===s.n&&c.sub===u})?.id);if(f)quien[u]=f});
   const pinta=()=>{
-    const n=s.subs.filter(u=>sel.has(u)&&u!=='Apoyo').length;
+    const n=subs.filter(u=>sel.has(u)&&u!=='Apoyo').length;
     show(s.n+' · paso 1 de 2',`<h4 class="lh" style="margin-top:0">¿Qué tareas se van a hacer? · <span id="rpN">${n} ${n===1?'marcada':'marcadas'}</span></h4>
-     <div class="rp">${s.subs.map(u=>{const on=sel.has(u),m=man.includes(u);return`<button type="button" data-u="${esc(u)}" class="${on?'sel':''}${on&&m&&!quien[u]?' falta':''}" aria-pressed="${on}">${on?'✓ ':''}${esc(u)}${m?`<small>${on?(quien[u]?esc(pname(quien[u])):'Toca para elegir quién'):'Se elige quién va'}</small>`:u==='Apoyo'?'<small>Si sobra gente</small>':''}</button>`}).join('')}</div>
-     <div class="row"><button class="big" id="rpSig">Siguiente: trabajadores</button></div>`);
-    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;
+     <div class="rp">${subs.map(u=>{const on=sel.has(u),m=man.includes(u);return`<button type="button" data-u="${esc(u)}" class="${on?'sel':''}${on&&m&&!quien[u]?' falta':''}" aria-pressed="${on}">${on?'✓ ':''}${esc(u)}${m?`<small>${on?(quien[u]?esc(pname(quien[u])):'Toca para elegir quién'):'Se elige quién va'}</small>`:u==='Apoyo'?'<small>Si sobra gente</small>':''}</button>`}).join('')}</div>
+     <div class="row"><button class="big" id="rpSig">Siguiente: trabajadores</button></div>
+     ${ap.length?`<div class="apt"><h4 class="lh">Tarea aparte</h4>${ap.map(u=>{const g=D.abiertos.filter(e=>e.sec===s.n&&e.sub===u);return`<button type="button" data-ap="${esc(u)}">${esc(u)}<small>${g.length?esc(g.map(e=>pname(e.p)).join(', ')):'Elegir quién va'}</small></button>`}).join('')}</div>`:''}`);
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ap)return pickName(s.n,b.dataset.ap);const u=b.dataset.u;
       if(u){if(man.includes(u))return elige(u);sel.has(u)?sel.delete(u):sel.add(u);return pinta()}
       if(b.id!=='rpSig')return;
-      const puestos=s.subs.filter(x=>sel.has(x));
+      const puestos=subs.filter(x=>sel.has(x));
       if(!puestos.length){toast('Marca al menos una tarea');return}
       const f=puestos.find(x=>man.includes(x)&&!quien[x]);if(f)return elige(f);
       store.set('puestos:'+s.n,puestos);opsForm(s,puestos,marcados,puestos.filter(x=>man.includes(x)).map(x=>({sub:x,p:quien[x]})))}};
@@ -552,10 +567,11 @@ function repForm(s,puestosPrev,fijosPrev,marcados){
   pinta();
 }
 function opsForm(s,puestos,marcados,fijos){
-  const orden=id=>{const c=open(id);return libre(id)?1:c.sec===s.n?0:2};
+  const enRep=id=>{const c=open(id);return c?.sec===s.n&&!(s.aparte||[]).includes(c.sub)};
+  const orden=id=>libre(id)?1:enRep(id)?0:2;
   const donde=id=>{const c=open(id);return libre(id)?PA:c.sec===s.n?(c.sub||c.sec):c.sec};
   const gente=D.personas.filter(p=>!open(p.id)?.viaje&&!fijos.some(x=>x.p===p.id)).sort((a,b)=>orden(a.id)-orden(b.id)||a.c.localeCompare(b.c,'es')).map(p=>p.id);
-  const resto=puestos.filter(u=>u!=='Apoyo'&&!fijos.some(x=>x.sub===u)),sel=new Set(gente.filter(id=>marcados?marcados.includes(id):open(id)?.sec===s.n));
+  const resto=puestos.filter(u=>u!=='Apoyo'&&!fijos.some(x=>x.sub===u)),sel=new Set(gente.filter(id=>marcados?marcados.includes(id):enRep(id)));
   const pinta=()=>{const arriba=$('dB').scrollTop;
     show(s.n+' · paso 2 de 2',`${fijos.length?`<p class="note" style="margin-top:0">Ya elegidos: ${fijos.map(x=>`<b>${esc(pname(x.p))}</b> en ${esc(x.sub)}`).join(' · ')}</p>`:''}
      <h4 class="lh"${fijos.length?'':' style="margin-top:0"'}>¿Quién más va a trabajar? · <span id="rqN">${sel.size} ${sel.size===1?'elegido':'elegidos'} para ${resto.length} ${resto.length===1?'tarea':'tareas'}</span></h4>
@@ -714,7 +730,6 @@ function drawRes(){
   $('resBody').innerHTML=`<p class="note" style="margin-top:0">Periodo: <b>${esc(per)}</b>. Las horas no incluyen el desayuno ni el tiempo fuera de horario.</p><div class="kpis">${kp}</div>${enT}${dl}${mt}
    ${R.obs&&R.obs.length?`<h2 class="sub">Observaciones e incidencias</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Sección</th><th>Observación</th><th>Responsable</th></tr></thead><tbody>${R.obs.map(o=>`<tr><td>${esc(o.fecha.split('-').reverse().join('/'))}</td><td>${esc(o.h)}</td><td>${esc(o.sec)}</td><td class="wrap">${esc(o.txt)}</td><td>${esc(o.resp)}</td></tr>`).join('')}</tbody></table></div>`:''}
    <h2 class="sub">Horas por tarea</h2><p class="note" style="margin-top:0">Pulsa en una tarea para ver sus subtareas.</p><div class="bars">${tk.length?tk.map(([k,T])=>{const ss=Object.entries(T.s).sort((a,b)=>b[1]-a[1]);return ss.length?`<details class="tk" data-tk="${esc(k)}"${TKA.has(k)?' open':''}><summary class="bar">${barra(k,T.h)}</summary>${ss.map(([u,h])=>`<div class="bar sb">${barra(u,h)}</div>`).join('')}</details>`:`<div class="bar">${barra(k,T.h)}</div>`}).join(''):'<p class="note">No hay horas en este periodo.</p>'}</div>
-   ${varios?'':`<h2 class="sub">Registros del día</h2><p class="note" style="margin-top:0">Si alguien se despistó al marcar, pulsa «Corregir» y pon la hora en la que empezó de verdad.</p><div class="scroll" style="margin-bottom:24px"><table id="tblH"><thead><tr><th>Persona</th><th>Tarea</th><th>Empieza</th><th>Termina</th><th>Horas</th><th></th></tr></thead><tbody>${[...R.registros].sort((a,b)=>a.p.localeCompare(b.p,'es')||a.desde-b.desde).map(r=>`<tr><td>${esc(r.p)}</td><td>${esc(r.sub?r.sec+' › '+r.sub:r.sec)}</td><td>${hm(r.desde)}${r.corr?` <small class="note" title="${esc(r.corr)}">corregida</small>`:''}</td><td>${r.hasta?hm(r.hasta):'—'}</td>${tdh(r.h)}<td>${r.id?`<button class="oq" data-hr="${esc(r.id)}">Corregir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
    <h2 class="sub">Horas por persona y sección</h2>
    <div class="row" style="margin:0 0 10px"><button id="copyT">Copiar tabla para Excel</button><button id="copyR">Copiar todos los registros</button></div>
    <div class="scroll"><table id="tbl"><thead><tr><th>Persona</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
@@ -734,12 +749,43 @@ async function regEscribir(){
   catch(e){$('rgWr').innerHTML='';toast(e.message)}
   finally{b.disabled=false}
 }
+/* Registros de producción: Deshuesado (libro mensual) y las demás secciones con parte (Loncheado, Manteca…) */
+let RGS=null,rgN=0;
+const rgSecs=()=>D.tareas.filter(s=>s.pcs==='art'||s.pcs==='lote').map(s=>s.n);
+const rgTabs=()=>`<div class="rgT" role="group" aria-label="Sección">${rgSecs().map(n=>`<button type="button" data-rg="${esc(n)}" aria-pressed="${n===RGS}" class="${n===RGS?'sel':''}">${esc(n)}</button>`).join('')}</div>`;
+function regAbre(n){RGS=n||RGS||rgSecs()[0];dlg.scrollTop=0;return RGS==='Deshuesado'?regForm():regProd()}
+async function regProd(d,h){
+  const n=RGS,yo=++rgN,hoy=hoyStr();d=d||hoy.slice(0,8)+'01';h=h||hoy;
+  show('Registros de producción',`${rgTabs()}<form class="fechas" id="rgF"><label for="rgD">Desde</label><input type="date" id="rgD" value="${d}"><label for="rgH">Hasta</label><input type="date" id="rgH" value="${h}"><button class="big" type="submit">Ver</button></form><div id="rgB"><p class="note">Cargando…</p></div>`);
+  $('rgF').onsubmit=e=>{e.preventDefault();regProd($('rgD').value,$('rgH').value)};
+  $('dB').onclick=e=>{const b=e.target.closest('[data-rg]');if(b)regAbre(b.dataset.rg)};
+  let X;try{X=await call('regProd',{sec:n,desde:d,hasta:h})}catch(e){if(yo===rgN&&$('rgB'))$('rgB').innerHTML='';toast(e.message);return}
+  if(yo!==rgN||!$('rgB'))return;
+  const U=X.unidad,cs=X.cols,ss=X.subs.length>1?X.subs.filter(u=>X.trab.some(w=>w.s[u])):[],th=X.dias.reduce((a,x)=>a+x.h,0),tn=X.dias.reduce((a,x)=>a+x.n,0);
+  const con=X.dias.filter(x=>x.parte&&x.h&&!x.ab),rit=(q,o)=>q&&o?f1(q/o):'—',tc=c=>X.dias.reduce((a,x)=>a+(x.q[c]||0),0),sin=X.dias.filter(x=>x.h&&!x.parte&&!x.ab),sinH=X.dias.filter(x=>x.parte&&!x.h);
+  const fL=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'numeric'});
+  const varias=cs.length>1;
+  $('rgB').innerHTML=!X.dias.length?`<p class="note">No hay nada apuntado en ${esc(n)} en este periodo.</p>`:`${X.abiertos?`<p class="note">Hay gente trabajando ahora en esta sección: las horas de hoy todavía no son definitivas y no cuentan en ${U}/hora.</p>`:''}${sin.length?`<p class="note"><b>Días sin parte:</b> ${sin.map(x=>fDM(x.f)).join(', ')}. Sus horas salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}${sinH.length?`<p class="note"><b>Días con parte y sin nadie apuntado:</b> ${sinH.map(x=>fDM(x.f)).join(', ')}. Sus ${U} salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}
+   <h4 class="lh">Por día</h4><div class="scroll"><table id="rpD"><thead><tr><th>Día</th>${varias?cs.map(c=>`<th>${esc(c)}</th>`).join(''):''}<th>Total ${esc(U)}</th><th>Personas</th><th>Horas</th><th>${esc(U[0].toUpperCase()+U.slice(1))}/hora</th></tr></thead><tbody>
+   ${X.dias.map(x=>`<tr><td>${esc(fL(x.f))}</td>${varias?cs.map(c=>`<td>${x.q[c]?nf(x.q[c]):''}</td>`).join(''):''}<td>${x.parte?`<b>${nf(x.n)}</b>`:'Sin parte'}</td><td>${x.g||''}</td>${tdh(x.h)}<td>${x.ab?'—':rit(x.n,x.h)}</td></tr>`).join('')}
+   <tr><td>Total</td>${varias?cs.map(c=>`<td>${nf(tc(c))}</td>`).join(''):''}<td>${nf(tn)}</td><td></td>${tdh(th)}<td>${rit(con.reduce((a,x)=>a+x.n,0),con.reduce((a,x)=>a+x.h,0))}</td></tr></tbody></table></div>
+   <div class="row"><button class="big" id="rpC1">Copiar para Excel</button></div>
+   <h4 class="lh">Por trabajador</h4><p class="note">Solo horas: el parte es de toda la sección, no de cada persona.</p>
+   ${X.trab.length?`<div class="scroll"><table id="rpT"><thead><tr><th>Trabajador</th><th>Días</th>${ss.map(u=>`<th>${esc(u)}</th>`).join('')}<th>Horas</th></tr></thead><tbody>${X.trab.map(w=>`<tr><td>${esc(w.n)}</td><td>${w.d}</td>${ss.map(u=>w.s[u]?tdh(w.s[u]):'<td></td>').join('')}${tdh(w.h,1)}</tr>`).join('')}<tr><td>Total</td><td></td>${ss.map(u=>tdh(X.trab.reduce((a,w)=>a+(w.s[u]||0),0))).join('')}${tdh(X.trab.reduce((a,w)=>a+w.h,0))}</tr></tbody></table></div><div class="row"><button class="big" id="rpC2">Copiar para Excel</button></div>`:'<p class="note">Nadie apuntado en este periodo.</p>'}`;
+  const fila=a=>a.join('\t'),fe=f=>f.split('-').reverse().join('/'),dec=x=>x?nc(Math.round(x*100)/100):'';
+  $('dB').onclick=e=>{const b=e.target.closest('[data-rg]');if(b)return regAbre(b.dataset.rg);
+    if(e.target.id==='rpC1')copy([fila(['Fecha',...(varias?cs:[]),'Total '+U,'Personas','Horas',U+'/hora']),...X.dias.map(x=>fila([fe(x.f),...(varias?cs.map(c=>x.q[c]||''):[]),x.parte?x.n:'',x.g||'',dec(x.h),x.n&&x.h&&!x.ab?dec(x.n/x.h):'']))].join('\n'));
+    if(e.target.id==='rpC2')copy([fila(['Trabajador','Días',...ss,'Horas']),...X.trab.map(w=>fila([w.n,w.d,...ss.map(u=>dec(w.s[u])),dec(w.h)]))].join('\n'))};
+}
 async function regForm(d,h){
+  const yo=++rgN;RGS='Deshuesado';
   if(!d)[d,h]=periodoDesh();
-  show('Registro de deshuesado',`<p class="note" style="margin-top:0">El panel escribe solo, cada noche a las 21:00, en el libro <b>REGISTRO DESHUESADO MENSUAL</b> (rejilla del día y horas de cada trabajador del periodo abierto).</p><div class="row" style="margin-top:0"><button id="rgW">Escribir ahora en el registro</button></div><div id="rgWr"></div>
+  show('Registros de producción',`${rgTabs()}<p class="note" style="margin-top:0">El panel escribe solo, cada noche a las 21:00, en el libro <b>REGISTRO DESHUESADO MENSUAL</b> (rejilla del día y horas de cada trabajador del periodo abierto).</p><div class="row" style="margin-top:0"><button id="rgW">Escribir ahora en el registro</button></div><div id="rgWr"></div>
    <h4 class="lh">Ver o copiar un periodo</h4><form class="fechas" id="rgF"><label for="rgD">Desde</label><input type="date" id="rgD" value="${d}"><label for="rgH">Hasta</label><input type="date" id="rgH" value="${h}"><button class="big" type="submit">Ver</button></form><div id="rgB"><p class="note">Cargando…</p></div>`);
   $('rgF').onsubmit=e=>{e.preventDefault();regForm($('rgD').value,$('rgH').value)};
-  let X;try{X=await call('regDeshuesado',{desde:d,hasta:h})}catch(e){$('rgB').innerHTML='';toast(e.message);return}
+  $('dB').onclick=e=>{const b=e.target.closest('[data-rg]');if(b)regAbre(b.dataset.rg)};
+  let X;try{X=await call('regDeshuesado',{desde:d,hasta:h})}catch(e){if(yo===rgN&&$('rgB'))$('rgB').innerHTML='';toast(e.message);return}
+  if(yo!==rgN||!$('rgB'))return;
   const by={};X.dias.forEach(x=>by[x.dia]=x);
   const rej=[];for(let n=1;n<=31;n++){const x=by[n];rej.push(x&&(x.h||x.j)?nc(x.h)+'\t'+nc(x.j):'\t')}
   const tr=X.trab.map(x=>nc(x.h)||'0');
@@ -756,7 +802,7 @@ async function regForm(d,h){
    <div class="scroll"><table><thead><tr><th>Trabajador (fila del Excel)</th><th>Horas</th></tr></thead><tbody>
    ${X.trab.map(x=>`<tr><td>${esc(x.n)}${x.fuera?' <small>(ya no está)</small>':''}</td><td>${fh(x.h)}</td></tr>`).join('')}<tr><td>Total</td><td>${fh(X.trab.reduce((a,x)=>a+x.h,0))}</td></tr></tbody></table></div>
    <div class="row"><button class="big" id="rgC2"${X.trab.length?'':' disabled'}>Copiar horas por trabajador</button></div>`;
-  $('dB').onclick=e=>{if(e.target.id==='rgC1')copy(rej.join('\n'));if(e.target.id==='rgC2')copy(tr.join('\n'));if(e.target.id==='rgW')regEscribir()};
+  $('dB').onclick=e=>{const b=e.target.closest('[data-rg]');if(b)return regAbre(b.dataset.rg);if(e.target.id==='rgC1')copy(rej.join('\n'));if(e.target.id==='rgC2')copy(tr.join('\n'));if(e.target.id==='rgW')regEscribir()};
 }
 async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copiado: pégalo en Excel')}catch{toast('No se pudo copiar')}}
 
@@ -783,15 +829,19 @@ $('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return
 $('resBody').addEventListener('toggle',e=>{const k=e.target.dataset?.tk;if(k)e.target.open?TKA.add(k):TKA.delete(k)},true);
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
-  const hr=e.target.closest('[data-hr]');if(hr){const r=R.registros.find(x=>x.id===hr.dataset.hr);horaForm({id:r.id,p:r.p,t:r.sub?r.sec+' › '+r.sub:r.sec,a:r.desde,b:r.hasta});return}
   if(e.target.id==='copyR')copy(['Fecha\tPersona\tSección\tSubtarea\tEntrada\tSalida\tHoras\tCierre automático\tEquipo',...R.registros.map(r=>[r.fecha,r.p,r.sec,r.sub,hm(r.desde),r.hasta?hm(r.hasta):'(abierto)',fx(r.h),r.auto?'Sí':'',r.eq].join('\t'))].join('\n'));
 });
 $('dX').onclick=()=>dlg.close();
 $('tPanel').onclick=()=>{view='panel';sec=null;draw()};
-$('rReg').onclick=()=>{if(ger())regForm()};
+$('rDia').onclick=()=>{if(ger())regDia()};
+$('rReg').onclick=()=>{if(ger())regAbre()};
 $('tRes').onclick=()=>{if(!ger())return;view='res';draw();if(!$('rD').value){$('rD').value=$('rH').value=hoyStr()}loadRes()};
 $('fRes').onsubmit=e=>{e.preventDefault();loadRes()};
 $('rHoy').onclick=()=>{$('rD').value=$('rH').value=hoyStr();loadRes()};
+const pfVer=v=>{$('pfM').hidden=!v;$('pfB').setAttribute('aria-expanded',v)};
+$('pfB').onclick=()=>pfVer($('pfM').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#pfB'))pfVer(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pfM').hidden){pfVer(false);$('pfB').focus()}});
 $('tClave').onclick=claveForm;
 $('tSalir').onclick=async()=>{try{await call('gSalir')}catch{};TOK=null;try{sessionStorage.removeItem('panelProdT')}catch{};view='panel';boot()};
 addEventListener('hashchange',()=>{if(new URLSearchParams(location.hash.slice(1)).get('s'))location.reload()});
