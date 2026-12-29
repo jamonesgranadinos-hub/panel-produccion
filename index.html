@@ -118,6 +118,10 @@ h2.sub{font-size:24px;margin:8px 0 12px}
 .fechas{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-bottom:20px}
 .fechas label{margin:0}
 .fechas input{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;min-height:48px}
+/* iPhone (Safari): el valor de la fecha sale centrado, con otra altura y más ancho que su casilla */
+input[type=date]{min-width:0;max-width:100%}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+@supports (-webkit-touch-callout:none){ input[type=date]{-webkit-appearance:none;appearance:none;height:48px;line-height:1.2;text-align:left} input[type=date]::-webkit-datetime-edit{padding:0} }
 .fechas .big{min-height:48px;box-shadow:none}
 button[disabled]{opacity:.5;cursor:wait}
 .obs{grid-column:1/-1;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 18px}
