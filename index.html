@@ -45,6 +45,8 @@ main{max-width:1600px;margin:auto;padding-block:18px 32px}
 .task{display:block;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;min-height:130px;cursor:pointer}
 .task.aparte{grid-column:1/-1;min-height:0;border:2px dashed #b36b00;background:#fff8ec}.apL{display:block;font-weight:700;font-size:14px;color:#7a4300}.apt{margin-top:18px;padding-top:14px;border-top:2px dashed #b36b00}.apt .lh{margin:0 0 8px;color:#7a4300}.apt button{min-height:62px;text-align:left;font-size:18px;padding:8px 14px;border-color:#b36b00;color:#7a4300;background:#fff8ec}.apt small{display:block;font-weight:500;font-size:14px}
 dialog:has(.rgT){width:min(1180px,calc(100vw - 24px))}#rpD th{white-space:normal;vertical-align:bottom}
+.rpM{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.rpM button{min-height:92px}.rpM small{font-size:16px;margin-top:4px}.rpM i{display:block;font-style:normal;font-weight:500;font-size:13px;opacity:.85}.rpM em{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#fff3e0;color:#7a4300;font-style:normal;font-size:14px;font-weight:700}.rp .repi{background:#fff3e0;color:#7a4300;border-color:#e08a00}
+.cads{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin:12px 0}.cad{border:1.5px solid var(--line);border-radius:16px;padding:12px}.cad>b{display:block;margin-bottom:8px;font-size:18px;color:var(--brand)}.cad .rp{grid-template-columns:1fr 1fr}.cad .aviso2{margin:10px 0 0}
 .rgT{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding-bottom:14px;border-bottom:1.5px solid var(--line)}
 .task:hover{border-color:var(--brand)}
 .task b{display:flex;justify-content:space-between;gap:8px;font:700 21px var(--display)}
@@ -85,7 +87,7 @@ dialog::backdrop{background:rgba(27,26,51,.55)}
 .tasks button{text-align:left;min-height:60px;color:var(--ink);border-color:var(--line)}
 .tasks h4{grid-column:1/-1;margin:10px 0 0;font-size:18px;color:var(--brand)}
 label{display:block;font-weight:700;margin-top:12px}
-input[type=number],#enL,#enA,#enB,#hrA{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
+input[type=number],input[inputmode=decimal],input[id^=kg],#enL,#enA,#enB,#hrA{width:100%;font-size:24px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-bottom:24px}
 .kpi{background:var(--card);border:2px solid var(--brand);border-radius:22px;padding:18px 22px}
 .kpi h3{font-size:22px}
@@ -308,6 +310,8 @@ const lotePcs=m=>Object.values(m.t).reduce((a,[pl,su])=>a+pl*PAL+su,0);
 const uni=s=>s.unidad||'piezas',Uni=s=>uni(s)[0].toUpperCase()+uni(s).slice(1);
 const lotesDe=n=>D.lotes?.[n]||[];
 // Parte extra por lote dentro de una sección (p. ej. «Parte de bajas» en Deshuesado): se guarda como «Deshuesado · Bajas»
+// Partes independientes de una sección: el suyo y los de otras subtareas (p. ej. Loncheado en sobres y Taquitos en kilos)
+const partesS=s=>[s,...(s.otros||[])],parteN=s=>s.corto||s.parteSub||s.n;
 const extraSec=(s,x)=>({n:s.n+' · '+x,tit:'Parte de '+x.toLowerCase(),subs:[],pcs:'lote'});
 const titLotes=n=>n.includes(' · ')?n.split(' · ')[1]+' de '+n.split(' · ')[0].toLowerCase():n;
 const pcsOf=s=>s.pcs==='lote'?(lotesDe(s.n).length?lotesDe(s.n).reduce((a,m)=>a+lotePcs(m),0):undefined):D.piezas[s.n];
@@ -334,14 +338,14 @@ function pintaBoard(){
     sec=null;$('hint').textContent=D.jorFallo?'⚠ La jornada no se está guardando en Recursos Humanos desde las '+hm(D.jorFallo)+'. No se pierde: se enviará sola. Avisad a la oficina.':'Toca una sección para ver quién está y apuntarte.';
     const lib=D.abierto?D.personas.filter(p=>libre(p.id)):[];
     $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n);
-      const fp=(D.faltaParte||[]).includes(x.n);
-      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(x.n.toLowerCase())}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
+      const fl=partesS(x).filter(y=>(D.faltaParte||[]).includes(y.n)),fp=fl.length>0;
+      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(fl.map(y=>parteN(y).toLowerCase()).join(' y de '))}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
     return;
   }
   $('hint').textContent=s.via?'':s.tie?'Toca Tienda y tu nombre para fichar la entrada. Al irte, toca tu nombre y pulsa «Salgo».':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
   const n=count(s.n);
   const viajan=D.abiertos.filter(e=>e.sec===s.n&&e.viaje);
-  const apS=s.aparte||[],tarj=u=>`<div class="task${apS.includes(u)?' aparte':''}" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}">${apS.includes(u)?'<small class="apL">Tarea aparte</small>':''}<b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">${apS.includes(u)?'+ elegir quién va':'+ apuntarme'}</span></div></div>`;
+  const apS=s.aparte||[],tarj=u=>`<div class="task${apS.includes(u)?' aparte':''}" role="button" tabindex="0" data-s="${esc(s.n)}" data-u="${esc(u)}">${apS.includes(u)?'<small class="apL">Tarea aparte</small>':''}<b>${esc(u)}<span>${count(s.n,u)||''}</span></b><div class="ppl">${chips(s.n,u)}<span class="add">${apS.includes(u)||todoManual(s)?'+ elegir quién va':'+ apuntarme'}</span></div></div>`;
   const rows=s.via?`<div class="obs"><div class="obsH"><b>De viaje ahora</b><button class="big" id="viaBtn">Sale de viaje…</button></div>${viajan.length?`<div class="ppl" style="margin-top:12px">${viajan.map(e=>`<button class="chip" data-via="${esc(e.p)}">${esc(e.c||pname(e.p))} · desde ${esc(desdeV(e))}</button>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Nadie está de viaje.</p>'}<p class="note" style="margin:12px 0 0">Al volver, toca el nombre y pulsa «Ha vuelto». Los conductores también lo pueden apuntar con su móvil; aquí tarda hasta 1 minuto en verse.</p></div>`:(s.subs.length?s.subs.filter(u=>!apS.includes(u)).map(tarj).join('')
     :`<div class="task" role="button" tabindex="0" data-s="${esc(s.n)}"><b>${esc(s.n)}<span>${n||''}</span></b><div class="ppl">${chips(s.n,null)}<span class="add">+ apuntarme</span></div></div>`);
   const pa=D.piezasArt?.[s.n]||{};
@@ -350,14 +354,16 @@ function pintaBoard(){
   const lotsD=s.pcs==='lotes'&&pl.length?`<span class="lots">${pl.map(x=>`Lote ${esc(x.lote)}: ${x.n}`).join(' · ')}</span>`:'';
   const lots=s.pcs==='lote'&&lotesDe(s.n).length?`<span class="lots">${lotesDe(s.n).map(m=>`Lote ${esc(m.lote)}${tipoC(m.tipo)}: ${lotePcs(m)}`).join(' · ')}</span>`:'';
   const fp=(D.faltaParte||[]).includes(s.n);
-  const pc=s.pcs?`<div class="pcs${fp?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(s.n.toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
+  const pc=s.pcs?`<div class="pcs${fp?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(parteN(s).toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
+  const pcO=(s.otros||[]).map(o=>{const f=(D.faltaParte||[]).includes(o.n),a=D.piezasArt?.[o.n]||{},t=D.piezas[o.n];
+    return`<div class="pcs${f?' falta':''}">${f?'<span class="fp">Falta el parte de hoy</span>':''}<span>${Uni(o)} de ${esc(o.corto.toLowerCase())}: <strong>${t===undefined?'—':nf(t)}</strong>${Object.keys(a).length?`<span class="lots">${o.arts.filter(x=>x in a).map(x=>`${esc(x)}: ${nf(a[x])}`).join(' · ')}</span>`:''}</span><div class="pbtns"><button class="big" data-pc="${esc(o.n)}">Parte de ${esc(o.corto.toLowerCase())}</button></div></div>`}).join('');
   const En=s.ent?(D.entradas?.[s.n]||{lista:[]}):null;
   const entH=En?`<div class="pcs${fp?' falta':''}">${fp?'<span class="fp">Falta apuntar el lote de hoy</span>':''}<span>Lotes de hoy: <strong>${En.lista.length||'—'}</strong></span><div class="pbtns"><button class="big" id="entBtn">Apuntar lote terminado</button></div></div>${En.lista.length?`<div class="obs"><ul>${En.lista.map(x=>`<li><b>Lote ${esc(x.lote)}</b> · ${nf(x.n)} piezas · de ${hm(x.a)} a ${hm(x.b)}${x.prov?` · ${esc(x.prov)}`:''} <button class="oq" data-ent="${esc(x.id)}">Corregir</button></li>`).join('')}</ul></div>`:''}`:'';
   const cm=s.cam?(D.camaras||[]):[];
   const camH=s.cam?`<div class="pcs"><span>Cámaras de hoy: <strong>${cm.length||'—'}</strong></span><div class="pbtns"><button class="big" id="camBtn">Vaciar cámara y mover a</button></div></div>${cm.length?`<div class="obs"><div class="obsH"><b>Movido hoy</b></div><ul>${cm.map(m=>`<li><span class="oh">${esc(m.h)}</span> <b>${esc(m.de)} → ${esc(m.a)}</b> · ${nf(m.n)} piezas${m.vacia?' · cámara vacía':''} <button class="oq" data-camq="${esc(m.id)}" aria-label="Quitar movimiento">Quitar</button><br><small class="note">Lotes ${esc(m.det)}</small></li>`).join('')}</ul></div>`:''}`:'';
   const ob=(D.obs||[]).filter(o=>o.sec===s.n);
   const obs=`<div class="obs"><div class="obsH"><b>Observaciones de hoy</b><button id="obsBtn">Añadir observación</button></div>${ob.length?`<ul>${ob.map(o=>`<li><span class="oh">${esc(o.h)}</span> ${esc(o.txt)} <span class="or">· ${esc(o.resp)}</span> <button class="oq" data-obs="${esc(o.id)}" aria-label="Quitar observación">Quitar</button></li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Ninguna. Apunta aquí cualquier incidencia que baje la producción (avería, falta de material, retraso de un camión…).</p>'}</div>`;
-  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${entH}${camH}${pc}${apS.map(tarj).join('')}${obs}</div>`;
+  $('board').innerHTML=`<div class="back"><button id="goBack">‹ Todas las secciones</button><h2>${esc(s.n)}</h2><span class="note" style="margin:0">${n} ${n===1?'persona':'personas'}</span>${s.rep?'<button class="big" id="repBtn">Repartir tareas</button>':''}</div><div class="detail">${rows}${entH}${camH}${pc}${pcO}${apS.map(tarj).join('')}${obs}</div>`;
 }
 
 /* ── Ventanas ── */
@@ -370,6 +376,8 @@ async function act(a,data,okMsg,after){
   catch(e){toast(e.message);return false}
   finally{busy=false;dlg.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
+// Puestos con límite o de pareja: se eligen en «organizar puestos», que avisa de las parejas
+function tocaTarea(t){const s=D.tareas.find(x=>x.n===t.dataset.s),u=t.dataset.u||null;if(s&&D.abierto&&todoManual(s)&&u&&!(s.aparte||[]).includes(u))return manForm(s,u);pickName(t.dataset.s,u)}
 function pickName(s,u){
   const tie=esTie(s),via=!!D.tareas.find(x=>x.n===s&&x.via),gente=tie?D.tienda||[]:via?[...D.personas,...(D.tienda||[]).filter(x=>!person(x.id))].sort((a,b)=>a.c.localeCompare(b.c,'es')):D.personas;
   if(!tie&&!via&&!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
@@ -431,14 +439,15 @@ function tareaMenu(id){
 function totalForm(s){
   if(s.pcs==='lotes')return lotesForm(s);
   const art=s.pcs==='art',pa=D.piezasArt?.[s.n]||{},lista=art?s.arts:['Piezas'];
-  const val=a=>art?(pa[a]??''):(D.piezas[s.n]??'');
-  show('Parte de '+s.n.toLowerCase(),`<p class="note" style="margin-top:0">Lo apunta el encargado al final del turno.${art?' Deja en blanco lo que no se haya hecho.':''}</p>${lista.map((a,i)=>`<label for="pc${i}">${esc(a)}</label><input type="number" min="0" step="1" inputmode="numeric" id="pc${i}" value="${val(a)}">`).join('')}<div class="row"><button class="big" id="savePc">Guardar</button></div>`);
+  const kg=uni(s)==='kilos',tit='Parte de '+parteN(s).toLowerCase(),val=a=>art?(kg?String(pa[a]??'').replace('.',','):pa[a]??''):(D.piezas[s.n]??'');
+  show(tit,`<p class="note" style="margin-top:0">Lo apunta el encargado al final del turno.${art?' Deja en blanco lo que no se haya hecho.':''}</p>${lista.map((a,i)=>`<label for="${kg?'kg':'pc'}${i}">${esc(a)}${kg?' (kilos)':''}</label>${kg?`<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" id="kg${i}" value="${val(a)}">`:`<input type="number" min="0" step="1" inputmode="numeric" id="pc${i}" value="${val(a)}">`}`).join('')}<div class="row"><button class="big" id="savePc">Guardar</button></div>`);
   $('dB').onclick=e=>{if(e.target.id!=='savePc')return;
     const vals={};
-    for(let i=0;i<lista.length;i++){const v=$('pc'+i).value.trim();
+    for(let i=0;i<lista.length;i++){const v=$((kg?'kg':'pc')+i).value.trim();
+      if(kg){if(v!==''&&!/^\d{1,6}([.,]\d{1,2})?$/.test(v)){toast(lista[i]+': escribe solo los kilos, por ejemplo 125 o 12,5');return}vals[lista[i]]=v.replace(',','.');continue}
       if(v!==''&&(!Number.isInteger(Number(v))||Number(v)<0)){toast(lista[i]+': pon un número entero de piezas');return}
       vals[lista[i]]=v===''?'':Number(v)}
-    act('piezas',art?{sec:s.n,arts:vals}:{sec:s.n,n:vals.Piezas},'Parte de '+s.n.toLowerCase()+' guardado',()=>dlg.close())};
+    act('piezas',art?{sec:s.n,arts:vals}:{sec:s.n,n:vals.Piezas},tit+' guardado',()=>dlg.close())};
 }
 function lotesForm(s){
   const prev=(D.piezasLote?.[s.n]||[]).map(x=>({lote:x.lote,n:x.n}));
@@ -540,8 +549,74 @@ function obsForm(s){
 }
 /* ── Reparto de puestos ── */
 /* Paso 1: puestos (al tocar uno de elección manual, p. ej. Torillo, se elige ahí mismo quién va). Paso 2: trabajadores. Después, la app reparte. */
+/* Secciones donde TODOS los puestos los elige el encargado (Deshuesado). En cada cadena avisa si la pareja ya fue la del último día.
+   Por la tarde salen puestos los mismos de la mañana: las parejas rotan de un día para otro. */
+const todoManual=s=>!!s.max&&s.subs.every(u=>(s.manuales||[]).includes(u)||(s.aparte||[]).includes(u));
+let manN=0;
+async function manForm(s,abre){
+  const yo=++manN,ap=s.aparte||[],subs=s.subs.filter(u=>!ap.includes(u)),max=u=>s.max[u]??1,cads=s.cadenas||{};
+  const cadDe=u=>Object.keys(cads).find(c=>cads[c].includes(u)),corto=u=>cadDe(u)?u.split(' · ')[1]:u;
+  const q={};subs.forEach(u=>q[u]=D.abiertos.filter(e=>e.sec===s.n&&e.sub===u).map(e=>e.p)); // quién está ahora
+  const antes=subs.flatMap(u=>q[u]);let P=null,deHoy=false;
+  const disp=D.personas.filter(p=>!open(p.id)?.viaje);
+  const cuando=f=>{const d=Math.round((new Date(P.hoy+'T12:00')-new Date(f+'T12:00'))/864e5);return d===1?'ayer':d<7?`hace ${d} días`:'el '+fDM(f)};
+  const par=(a,b)=>P?.par[[a,b].sort().join('|')],repite=(a,b)=>{const x=par(a,b);return !!x&&x.u>=P.ult};
+  const pareja=u=>{const c=cadDe(u);return c?cads[c].filter(x=>x!==u).flatMap(x=>q[x]):[]}; // con quién iría en su cadena
+  const lim=u=>max(u)?`Máximo ${max(u)}`:'Los que hagan falta';
+  const boton=u=>`<button type="button" data-u="${esc(u)}" class="${q[u].length?'sel':''}"><span class="rpU">${esc(corto(u))}${(s.noCuenta||[]).includes(u)?'<i>No cuenta para el importe</i>':''}</span><small>${q[u].length?q[u].map(id=>esc(pname(id))).join(', '):max(u)===1?'Elegir quién va':lim(u)}</small></button>`;
+  const caja=c=>{const [x,...r]=cads[c],rp=q[x].flatMap(a=>r.flatMap(u=>q[u]).filter(b=>repite(a,b)).map(b=>par(a,b).u));
+    return`<div class="cad"><b>${esc(c)}</b><div class="rp">${cads[c].map(boton).join('')}</div>${rp.length?`<p class="aviso2">Repiten pareja: estuvieron juntos ${cuando(rp[0])}.</p>`:''}</div>`};
+  const pinta=()=>{
+    const n=subs.reduce((a,u)=>a+q[u].length,0),hechas=new Set();
+    let html='',suel=[];const suelta=()=>{if(suel.length)html+=`<div class="rp rpM">${suel.map(boton).join('')}</div>`;suel=[]};
+    subs.forEach(u=>{const c=cadDe(u);if(!c)return suel.push(u);if(hechas.has(c))return;suelta();if(!hechas.size)html+='<div class="cads">';hechas.add(c);html+=caja(c);if(hechas.size===Object.keys(cads).length)html+='</div>'});suelta();
+    show(s.n+' · organizar puestos',`<h4 class="lh" style="margin-top:0">Toca cada puesto y elige quién va · ${n} ${n===1?'persona':'personas'}</h4>
+     ${deHoy?'<p class="note" style="margin-top:0">Están puestos los mismos de antes. Revisa y pulsa «Asignar puestos».</p>':''}${html}
+     <div class="row"><button class="big" id="mnOk">Asignar puestos</button></div>
+     ${ap.length?`<div class="apt"><h4 class="lh">Tarea aparte</h4>${ap.map(u=>{const g=D.abiertos.filter(e=>e.sec===s.n&&e.sub===u);return`<button type="button" data-ap="${esc(u)}">${esc(u)}<small>${g.length?esc(g.map(e=>pname(e.p)).join(', ')):'Elegir quién va'}</small></button>`}).join('')}</div>`:''}`);
+    $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ap)return pickName(s.n,b.dataset.ap);if(b.dataset.u)return elige(b.dataset.u);
+      if(b.id!=='mnOk')return;
+      const asig=subs.flatMap(u=>q[u].map(p=>({p,sub:u,fijo:true})));
+      if(!asig.length){toast('Elige al menos una persona');return}
+      const sin=antes.filter(id=>open(id)?.sec===s.n&&!ap.includes(open(id).sub)&&!asig.some(x=>x.p===id));
+      if(sin.length){toast(sin.map(pname).join(', ')+(sin.length===1?' se queda sin puesto. Elígele uno':' se quedan sin puesto. Elígeles uno')+'. Si deja '+s.n+', cierra esta ventana, toca su nombre y cámbialo de tarea.',8000);return}
+      act('repartir',{sec:s.n,asig,manual:false},'Puestos asignados',()=>dlg.close())}};
+  const elige=u=>{
+    const sel=new Set(q[u]),m=max(u),c=cadDe(u),con=pareja(u)[0],otro=id=>subs.find(x=>x!==u&&q[x].includes(id)),hab=new Set(P?.gente||[]);
+    const pon=()=>{sel.forEach(id=>{const o=otro(id);if(!o)return;q[o]=q[o].filter(x=>x!==id);
+        const sale=q[u][0];if(m===1&&max(o)===1&&sale&&!sel.has(sale))q[o]=[sale]}); // se cambian el puesto
+      q[u]=[...sel];pinta()};
+    const lista=()=>{
+      const dato=id=>{const o=otro(id),x=open(id),ahora=x&&!libre(id)?x.sub||x.sec:PA;
+        if(o)return'Puesto en '+o;
+        if(!c||!P)return ahora;
+        if(con){const y=par(con,id);return y?`Juntos ${cuando(y.u)}${y.n>1?` · ${y.n} días`:''}`:'Sin coincidir en 30 días'}
+        const f=P.maq[id+'|'+corto(u)];return f?`En ${corto(u).toLowerCase()} ${cuando(f)}`:hab.has(id)?`Sin ir a ${corto(u).toLowerCase()} en 30 días`:ahora};
+      const bt=p=>{const on=sel.has(p.id),rp=con&&p.id!==con&&!otro(p.id)&&repite(con,p.id);return`<button type="button" data-id="${esc(p.id)}" class="${on?'sel':''}${rp?' repi':''}" aria-pressed="${on}">${on?'✓ ':''}${esc(p.c)}<small>${esc(dato(p.id))}</small></button>`};
+      const A=disp.filter(p=>hab.has(p.id)||sel.has(p.id)),B=disp.filter(p=>!A.includes(p));
+      let av='';
+      if(con&&P){const k=p=>{const x=par(con,p.id);return(x?.u||'')+'|'+String(x?.n||0).padStart(3,'0')},cs=A.filter(p=>p.id!==con&&!otro(p.id)).sort((a,b)=>k(a).localeCompare(k(b))),mj=cs.filter(p=>k(p)===k(cs[0]));
+        av=`<p class="note" style="margin-top:0">Pareja de <b>${esc(pname(con))}</b>.${mj.length&&mj.length<cs.length?` Hace más que no coincide con <b>${mj.slice(0,3).map(p=>esc(p.c)).join(', ')}</b>.`:''}</p>`}
+      const y=$('dB').scrollTop;
+      show('¿Quién va a '+u+'?',`${av||(m===1?'':`<p class="note" style="margin-top:0">${lim(u)}${m?' personas':''}.</p>`)}<div class="rp">${(A.length?A:B).map(bt).join('')}</div>${A.length&&B.length?`<h4 class="lh">Los demás</h4><div class="rp">${B.map(bt).join('')}</div>`:''}
+       <div class="row${m===1?'':' pkbar'}">${m===1?`<button id="mnV">‹ Volver</button>${sel.size?'<button id="mnQ">Dejar vacío</button>':''}`:`<button class="big" id="mnL">Listo${sel.size?` · ${sel.size}`:''}</button>`}</div>`);
+      $('dB').scrollTop=y;
+      $('dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+        if(id){if(m===1){sel.clear();sel.add(id);return pon()}
+          if(sel.has(id))sel.delete(id);else{if(m&&sel.size>=m){toast(`En ${u} caben ${m}. Quita antes a uno.`);return}sel.add(id)}return lista()}
+        if(b.id==='mnQ'){sel.clear();return pon()}
+        if(b.id==='mnV')return pinta();
+        if(b.id==='mnL')pon()}};
+    lista()};
+  pinta();
+  if(s.cadenas)try{P=await call('parejas',{sec:s.n})}catch(e){if(yo===manN&&dlg.open)toast('No se han podido mirar las parejas anteriores. Puedes asignar igual.')}
+  if(yo!==manN||!dlg.open||!$('mnOk'))return;
+  if(P&&!subs.some(u=>q[u].length))subs.forEach(u=>{const l=(P.antes[u]||[]).filter(id=>disp.some(p=>p.id===id)&&libre(id));if(l.length){q[u]=l;deHoy=true}});
+  abre&&subs.includes(abre)?elige(abre):pinta();
+}
 function repForm(s,puestosPrev,fijosPrev,marcados){
   if(!D.abierto){toast('Fuera de horario: '+D.situacion.txt);return}
+  if(todoManual(s))return manForm(s);
   const ap=s.aparte||[],subs=s.subs.filter(u=>!ap.includes(u)),man=s.manuales||[],guard=puestosPrev||store.get('puestos:'+s.n);
   const sel=new Set(subs.filter(u=>guard?guard.includes(u):u!=='Apoyo'));
   const disp=D.personas.filter(p=>!open(p.id)?.viaje);
@@ -695,13 +770,14 @@ async function loadRes(){
 }
 const TKA=new Set(); // tareas desplegadas en «Horas por tarea»: siguen abiertas al actualizar el resumen
 function drawRes(){
-  const byP={},byT={},bySec={};
+  const byP={},byT={},bySec={},byPt={}; // byPt: horas de cada parte independiente
   const noC={};R.tareas.forEach(s=>{if(s.noCuenta)noC[s.n]=s.noCuenta});
   for(const r of R.registros){
     (byP[r.p]??={})[r.sec]=(byP[r.p][r.sec]||0)+r.h;
     const T=byT[r.sec]??={h:0,s:{}};T.h+=r.h;if(r.sub)T.s[r.sub]=(T.s[r.sub]||0)+r.h;
     const b=bySec[r.sec]??={h:0,ppl:new Set(),hp:0,ppp:new Set(),hn:0};b.h+=r.h;b.ppl.add(r.p);
     if(noC[r.sec]?.includes(r.sub))b.hn+=r.h;else{b.hp+=r.h;b.ppp.add(r.p)}
+    if(r.sub){const c=byPt[r.sec+' · '+r.sub]??={hp:0,ppp:new Set(),hn:0};c.hp+=r.h;c.ppp.add(r.p)}
   }
   const auto=R.registros.filter(r=>r.auto).length;
   const lt=o=>Object.values(o.t).reduce((x,y)=>x+y,0);
@@ -718,11 +794,11 @@ function drawRes(){
   const plr=R.piezasLote||[],varios=R.desde!==R.hasta;
   const dl=[...new Set(plr.map(x=>x.sec))].map(sec=>{const xs=plr.filter(x=>x.sec===sec);
     return`<h2 class="sub">${esc(sec)} por lote (piezas)</h2><div class="scroll" style="margin-bottom:24px"><table><thead><tr>${varios?'<th>Fecha</th>':''}<th>Lote</th><th>Piezas</th></tr></thead><tbody>${xs.map(x=>`<tr>${varios?`<td>${esc(x.f.split('-').reverse().join('/'))}</td>`:''}<td>${esc(x.lote)}</td><td>${x.n}</td></tr>`).join('')}<tr>${varios?'<td></td>':''}<td>Total</td><td><b>${xs.reduce((a,x)=>a+x.n,0)}</b></td></tr></tbody></table></div>`}).join('');
-  const kp=R.tareas.filter(s=>s.pcs).map(s=>{const b=bySec[s.n]||{h:0,ppl:new Set(),hp:0,ppp:new Set(),hn:0},pc=s.pcs==='lote'?(totL(s.n)||undefined):R.piezas[s.n];
+  const kp=R.tareas.filter(s=>s.pcs).flatMap(partesS).map(s=>{const b=(s.parteSub?byPt[(s.base||s.n)+' · '+s.parteSub]:bySec[s.n])||{h:0,ppl:new Set(),hp:0,ppp:new Set(),hn:0},pc=s.pcs==='lote'?(totL(s.n)||undefined):R.piezas[s.n];
     const r=pc&&b.hp?f1(pc/b.hp):'—';
     const exT=(s.extras||[]).map(x=>{const t=totL(s.n+' · '+x);return t?` · ${t} ${esc(x.toLowerCase())}`:''}).join('');
-    const ra=s.pcs==='lote'?(tipoTxt[s.n]||''):s.pcs==='art'&&R.piezasArt?.[s.n]?' ('+s.arts.filter(a=>a in R.piezasArt[s.n]).map(a=>esc(a)+' '+R.piezasArt[s.n][a]).join(', ')+')':'';
-    return`<div class="kpi"><h3>${esc(s.n)}</h3><div class="n">${r} ${uni(s)}/hora</div><p>${pc??'Sin apuntar'}${pc?' '+uni(s):''}${ra} · ${b.ppp.size} ${b.ppp.size===1?'persona':'personas'} · ${fh(b.hp)} trabajadas${exT}${b.hn?` (sin contar ${fh(b.hn)} de ${(s.noCuenta||[]).map(x=>esc(x.toLowerCase())).join(', ')})`:''}</p></div>`}).join('')
+    const ra=s.pcs==='lote'?(tipoTxt[s.n]||''):s.pcs==='art'&&R.piezasArt?.[s.n]?' ('+s.arts.filter(a=>a in R.piezasArt[s.n]).map(a=>esc(a)+' '+nf(R.piezasArt[s.n][a])).join(', ')+')':'';
+    return`<div class="kpi"><h3>${esc(parteN(s))}</h3><div class="n">${r} ${uni(s)}/hora</div><p>${pc===undefined?'Sin apuntar':nf(pc)}${pc?' '+uni(s):''}${ra} · ${b.ppp.size} ${b.ppp.size===1?'persona':'personas'} · ${fh(b.hp)} trabajadas${exT}${b.hn?` (sin contar ${fh(b.hn)} de ${(s.noCuenta||[]).map(x=>esc(x.toLowerCase())).join(', ')})`:''}</p></div>`}).join('')
     +`<div class="kpi alt"><h3>Cierres automáticos</h3><div class="n">${auto}</div><p>Registros que cerró el sistema al acabar el turno (alguien no marcó «Salgo» ni cambió de tarea)</p></div>`;
   const tk=Object.entries(byT).sort((a,b)=>b[1].h-a[1].h),mx=Math.max(1,...tk.map(x=>x[1].h));
   const barra=(n,h)=>`<span>${esc(n)}</span><i style="width:${h/mx*100}%"></i><span>${fh(h)}</span>`;
@@ -755,8 +831,8 @@ async function regEscribir(){
 }
 /* Registros de producción: Deshuesado (libro mensual) y las demás secciones con parte (Loncheado, Manteca…) */
 let RGS=null,rgN=0;
-const rgSecs=()=>D.tareas.filter(s=>s.pcs==='art'||s.pcs==='lote').map(s=>s.n);
-const rgTabs=()=>`<div class="rgT" role="group" aria-label="Sección">${rgSecs().map(n=>`<button type="button" data-rg="${esc(n)}" aria-pressed="${n===RGS}" class="${n===RGS?'sel':''}">${esc(n)}</button>`).join('')}</div>`;
+const rgPs=()=>D.tareas.filter(s=>s.pcs==='art'||s.pcs==='lote').flatMap(partesS),rgSecs=()=>rgPs().map(s=>s.n),rgN2=n=>parteN(rgPs().find(s=>s.n===n)||{n});
+const rgTabs=()=>`<div class="rgT" role="group" aria-label="Sección">${rgSecs().map(n=>`<button type="button" data-rg="${esc(n)}" aria-pressed="${n===RGS}" class="${n===RGS?'sel':''}">${esc(rgN2(n))}</button>`).join('')}</div>`;
 function regAbre(n){RGS=n||RGS||rgSecs()[0];dlg.scrollTop=0;return RGS==='Deshuesado'?regForm():regProd()}
 async function regProd(d,h){
   const n=RGS,yo=++rgN,hoy=hoyStr();d=d||hoy.slice(0,8)+'01';h=h||hoy;
@@ -769,7 +845,7 @@ async function regProd(d,h){
   const con=X.dias.filter(x=>x.parte&&x.h&&!x.ab),rit=(q,o)=>q&&o?f1(q/o):'—',tc=c=>X.dias.reduce((a,x)=>a+(x.q[c]||0),0),sin=X.dias.filter(x=>x.h&&!x.parte&&!x.ab),sinH=X.dias.filter(x=>x.parte&&!x.h);
   const fL=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'numeric'});
   const varias=cs.length>1;
-  $('rgB').innerHTML=!X.dias.length?`<p class="note">No hay nada apuntado en ${esc(n)} en este periodo.</p>`:`${X.abiertos?`<p class="note">Hay gente trabajando ahora en esta sección: las horas de hoy todavía no son definitivas y no cuentan en ${U}/hora.</p>`:''}${sin.length?`<p class="note"><b>Días sin parte:</b> ${sin.map(x=>fDM(x.f)).join(', ')}. Sus horas salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}${sinH.length?`<p class="note"><b>Días con parte y sin nadie apuntado:</b> ${sinH.map(x=>fDM(x.f)).join(', ')}. Sus ${U} salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}
+  $('rgB').innerHTML=!X.dias.length?`<p class="note">No hay nada apuntado en ${esc(rgN2(n))} en este periodo.</p>`:`${X.abiertos?`<p class="note">Hay gente trabajando ahora en esta sección: las horas de hoy todavía no son definitivas y no cuentan en ${U}/hora.</p>`:''}${sin.length?`<p class="note"><b>Días sin parte:</b> ${sin.map(x=>fDM(x.f)).join(', ')}. Sus horas salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}${sinH.length?`<p class="note"><b>Días con parte y sin nadie apuntado:</b> ${sinH.map(x=>fDM(x.f)).join(', ')}. Sus ${U} salen en la tabla, pero no cuentan en ${U}/hora.</p>`:''}
    <h4 class="lh">Por día</h4><div class="scroll"><table id="rpD"><thead><tr><th>Día</th>${varias?cs.map(c=>`<th>${esc(c)}</th>`).join(''):''}<th>Total ${esc(U)}</th><th>Personas</th><th>Horas</th><th>${esc(U[0].toUpperCase()+U.slice(1))}/hora</th></tr></thead><tbody>
    ${X.dias.map(x=>`<tr><td>${esc(fL(x.f))}</td>${varias?cs.map(c=>`<td>${x.q[c]?nf(x.q[c]):''}</td>`).join(''):''}<td>${x.parte?`<b>${nf(x.n)}</b>`:'Sin parte'}</td><td>${x.g||''}</td>${tdh(x.h)}<td>${x.ab?'—':rit(x.n,x.h)}</td></tr>`).join('')}
    <tr><td>Total</td>${varias?cs.map(c=>`<td>${nf(tc(c))}</td>`).join(''):''}<td>${nf(tn)}</td><td></td>${tdh(th)}<td>${rit(con.reduce((a,x)=>a+x.n,0),con.reduce((a,x)=>a+x.h,0))}</td></tr></tbody></table></div>
@@ -778,7 +854,7 @@ async function regProd(d,h){
    ${X.trab.length?`<div class="scroll"><table id="rpT"><thead><tr><th>Trabajador</th><th>Días</th>${ss.map(u=>`<th>${esc(u)}</th>`).join('')}<th>Horas</th></tr></thead><tbody>${X.trab.map(w=>`<tr><td>${esc(w.n)}</td><td>${w.d}</td>${ss.map(u=>w.s[u]?tdh(w.s[u]):'<td></td>').join('')}${tdh(w.h,1)}</tr>`).join('')}<tr><td>Total</td><td></td>${ss.map(u=>tdh(X.trab.reduce((a,w)=>a+(w.s[u]||0),0))).join('')}${tdh(X.trab.reduce((a,w)=>a+w.h,0))}</tr></tbody></table></div><div class="row"><button class="big" id="rpC2">Copiar para Excel</button></div>`:'<p class="note">Nadie apuntado en este periodo.</p>'}`;
   const fila=a=>a.join('\t'),fe=f=>f.split('-').reverse().join('/'),dec=x=>x?nc(Math.round(x*100)/100):'';
   $('dB').onclick=e=>{const b=e.target.closest('[data-rg]');if(b)return regAbre(b.dataset.rg);
-    if(e.target.id==='rpC1')copy([fila(['Fecha',...(varias?cs:[]),'Total '+U,'Personas','Horas',U+'/hora']),...X.dias.map(x=>fila([fe(x.f),...(varias?cs.map(c=>x.q[c]||''):[]),x.parte?x.n:'',x.g||'',dec(x.h),x.n&&x.h&&!x.ab?dec(x.n/x.h):'']))].join('\n'));
+    if(e.target.id==='rpC1')copy([fila(['Fecha',...(varias?cs:[]),'Total '+U,'Personas','Horas',U+'/hora']),...X.dias.map(x=>fila([fe(x.f),...(varias?cs.map(c=>dec(x.q[c])):[]),x.parte?dec(x.n)||0:'',x.g||'',dec(x.h),x.n&&x.h&&!x.ab?dec(x.n/x.h):'']))].join('\n'));
     if(e.target.id==='rpC2')copy([fila(['Trabajador','Días',...ss,'Horas']),...X.trab.map(w=>fila([w.n,w.d,...ss.map(u=>dec(w.s[u])),dec(w.h)]))].join('\n'))};
 }
 async function regForm(d,h){
@@ -819,6 +895,7 @@ $('board').addEventListener('click',e=>{
   const cq=e.target.closest('[data-camq]');if(cq){camQuita(cq.dataset.camq);return}
   if(e.target.id==='obsBtn'){obsForm(D.tareas.find(x=>x.n===sec));return}
   const oq=e.target.closest('[data-obs]');if(oq){act('obsQuitar',{id:oq.dataset.obs},'Observación quitada');return}
+  const po=e.target.closest('[data-pc]');if(po){totalForm(D.tareas.flatMap(partesS).find(x=>x.n===po.dataset.pc));return}
   if(e.target.id==='pcBtn'){const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
   const ex=e.target.closest('[data-ex]');if(ex){loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
   if(e.target.id==='entBtn'){entForm(D.tareas.find(x=>x.n===sec));return}
@@ -827,9 +904,9 @@ $('board').addEventListener('click',e=>{
   const vj=e.target.closest('[data-via]');if(vj){viajeMenu(vj.dataset.via);return}
   const li=e.target.closest('[data-libre]');if(li){tareaMenu(li.dataset.libre);return}
   const c=e.target.closest('.chip');if(c){personMenu(c.dataset.p);return}
-  const t=e.target.closest('.task');if(t)pickName(t.dataset.s,t.dataset.u||null);
+  const t=e.target.closest('.task');if(t)tocaTarea(t);
 });
-$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre],[data-via]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();pickName(t.dataset.s,t.dataset.u||null)}});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('[data-libre],[data-via]'))return;const c=e.target.closest('.chip'),t=e.target.closest('.task');if(c){e.preventDefault();personMenu(c.dataset.p)}else if(t&&e.target===t){e.preventDefault();tocaTarea(t)}});
 $('resBody').addEventListener('toggle',e=>{const k=e.target.dataset?.tk;if(k)e.target.open?TKA.add(k):TKA.delete(k)},true);
 $('resBody').addEventListener('click',e=>{
   if(e.target.id==='copyT')copy([...$('tbl').rows].map(tr=>[...tr.cells].map(c=>c.dataset.h||c.textContent).join('\t')).join('\n'));
@@ -864,12 +941,13 @@ const TK=(()=>{
     const L=s=>[...s].map(c=>T(c,may&&modo==='abc'?c.toUpperCase():c)).join('');
     caja.className=modo;dlg.classList.toggle('tk-num',modo==='num');dlg.classList.toggle('tk-abc',modo==='abc');
     const texto=el&&el.type!=='number';
-    caja.innerHTML=modo==='num'?`<div class="tkf">${L('789')}</div><div class="tkf">${L('456')}</div><div class="tkf">${L('123')}</div><div class="tkf">${texto?T('abc','ABC','fn'):T('vacia','C','fn')}${T('0')}${T('borra','⌫','fn')}</div><div class="tkf">${T('sig','Siguiente','fn')}${T('fin','Listo','ok')}</div>`
+    caja.innerHTML=modo==='num'?`<div class="tkf">${L('789')}</div><div class="tkf">${L('456')}</div><div class="tkf">${L('123')}</div><div class="tkf">${/^kg/.test(el?.id||'')?T(',',','):texto?T('abc','ABC','fn'):T('vacia','C','fn')}${T('0')}${T('borra','⌫','fn')}</div><div class="tkf">${T('sig','Siguiente','fn')}${T('fin','Listo','ok')}</div>`
       :`<div class="tkf">${L('1234567890')}${T('borra','⌫','fn')}</div><div class="tkf">${L('qwertyuiop')}</div><div class="tkf">${L('asdfghjklñ')}</div><div class="tkf">${T('may','⇧','fn'+(may?' on':''))}${L('zxcvbnm')}${T('´','´',tilde?'fn on':'fn')}</div><div class="tkf">${T('num','123','fn')}${L(',')}${T(' ','Espacio','esp')}${L('.-:')}${T('fin','Listo','ok')}</div>`;
   }
   function abre(e){
     if(el&&el!==e)cambio();
-    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^(dl|en[LAB]$|hrA$)/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
+    el=e;nuevo=e.type==='number';tilde=false;modo=e.type==='number'||e.id==='mLote'||/^(dl|kg|en[LAB]$|hrA$)/.test(e.id)?'num':'abc';may=modo==='abc'&&!e.value;
+    if(/^kg/.test(e.id))e.select();
     caja.hidden=false;pinta();requestAnimationFrame(()=>el&&el.scrollIntoView({block:'center'}));
   }
   function cambio(){if(el&&sucio){sucio=false;if(el.isConnected)el.dispatchEvent(new Event('change',{bubbles:true}))}}
