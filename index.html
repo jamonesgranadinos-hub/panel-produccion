@@ -47,6 +47,7 @@ main{max-width:1600px;margin:auto;padding-block:18px 32px}
 dialog:has(.rgT){width:min(1180px,calc(100vw - 24px))}#rpD th{white-space:normal;vertical-align:bottom}
 .rpM{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.rpM button{min-height:92px}.rpM small{font-size:16px;margin-top:4px}.rpM i{display:block;font-style:normal;font-weight:500;font-size:13px;opacity:.85}.rpM em{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#fff3e0;color:#7a4300;font-style:normal;font-size:14px;font-weight:700}.rp .repi{background:#fff3e0;color:#7a4300;border-color:#e08a00}
 .cads{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin:12px 0}.cad{border:1.5px solid var(--line);border-radius:16px;padding:12px}.cad>b{display:block;margin-bottom:8px;font-size:18px;color:var(--brand)}.cad .rp{grid-template-columns:1fr 1fr}.cad .aviso2{margin:10px 0 0}
+.diaB{margin:0 0 14px;padding:10px 12px;border-radius:14px;background:var(--brand-l)}.diaF{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.diaF label{margin:0}.diaF input{width:auto}.diaB.otro{background:#FFF1D6;outline:2px solid #D97706}.diaB p{margin:10px 0 0;font-size:22px;color:#7a4300}.antP{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;color:#7a4300;padding-bottom:10px;border-bottom:2px dashed #D97706}.antP button{min-height:52px;border-color:#D97706;color:#7a4300;background:#fff}
 .rgT{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding-bottom:14px;border-bottom:1.5px solid var(--line)}
 .task:hover{border-color:var(--brand)}
 .task b{display:flex;justify-content:space-between;gap:8px;font:700 21px var(--display)}
@@ -312,6 +313,8 @@ const lotesDe=n=>D.lotes?.[n]||[];
 // Parte extra por lote dentro de una sección (p. ej. «Parte de bajas» en Deshuesado): se guarda como «Deshuesado · Bajas»
 // Partes independientes de una sección: el suyo y los de otras subtareas (p. ej. Loncheado en sobres y Taquitos en kilos)
 const partesS=s=>[s,...(s.otros||[])],parteN=s=>s.corto||s.parteSub||s.n;
+// Partes que se quedaron sin rellenar el último día trabajado
+const antF=n=>(D.anterior?.falta||[]).includes(n),antH=n=>antF(n)?`<div class="antP"><span>Falta el parte del <b>${esc(diaL(D.anterior.dia))}</b></span><button data-ant="${esc(n)}">Rellenar el del ${esc(diaC(D.anterior.dia))}</button></div>`:'';
 const extraSec=(s,x)=>({n:s.n+' · '+x,tit:'Parte de '+x.toLowerCase(),subs:[],pcs:'lote'});
 const titLotes=n=>n.includes(' · ')?n.split(' · ')[1]+' de '+n.split(' · ')[0].toLowerCase():n;
 const pcsOf=s=>s.pcs==='lote'?(lotesDe(s.n).length?lotesDe(s.n).reduce((a,m)=>a+lotePcs(m),0):undefined):D.piezas[s.n];
@@ -338,8 +341,8 @@ function pintaBoard(){
     sec=null;$('hint').textContent=D.jorFallo?'⚠ La jornada no se está guardando en Recursos Humanos desde las '+hm(D.jorFallo)+'. No se pierde: se enviará sola. Avisad a la oficina.':'Toca una sección para ver quién está y apuntarte.';
     const lib=D.abierto?D.personas.filter(p=>libre(p.id)):[];
     $('board').innerHTML=`<div class="tiles">${D.tareas.map(x=>{const n=count(x.n);
-      const fl=partesS(x).filter(y=>(D.faltaParte||[]).includes(y.n)),fp=fl.length>0;
-      return`<button class="tile${fp?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(fl.map(y=>parteN(y).toLowerCase()).join(' y de '))}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
+      const fl=partesS(x).filter(y=>(D.faltaParte||[]).includes(y.n)),fp=fl.length>0,fa=partesS(x).filter(y=>antF(y.n));
+      return`<button class="tile${fp||fa.length?' falta':''}" data-open="${esc(x.n)}"><h2>${esc(x.n)}</h2>${fp?`<span class="fp">Falta el parte de ${esc(fl.map(y=>parteN(y).toLowerCase()).join(' y de '))}</span>`:''}${fa.length?`<span class="fp">Falta el parte de ${esc(fa.map(y=>parteN(y).toLowerCase()).join(' y de '))} del ${esc(diaC(D.anterior.dia))}</span>`:''}<div><div class="n">${n}<small>${n===1?'persona':'personas'}</small></div></div></button>`}).join('')}</div>${D.abierto?`<div class="porasig"><b>Por asignar<span>${lib.length||''}</span></b><div class="ppl">${lib.length?lib.map(p=>`<button class="chip" data-libre="${esc(p.id)}">${esc(p.c)}</button>`).join(''):'<span class="note" style="margin:0">Todos tienen tarea</span>'}</div></div>`:''}`;
     return;
   }
   $('hint').textContent=s.via?'':s.tie?'Toca Tienda y tu nombre para fichar la entrada. Al irte, toca tu nombre y pulsa «Salgo».':'Toca una tarea y después tu nombre. Para salir o cambiar, toca tu nombre.';
@@ -354,9 +357,9 @@ function pintaBoard(){
   const lotsD=s.pcs==='lotes'&&pl.length?`<span class="lots">${pl.map(x=>`Lote ${esc(x.lote)}: ${x.n}`).join(' · ')}</span>`:'';
   const lots=s.pcs==='lote'&&lotesDe(s.n).length?`<span class="lots">${lotesDe(s.n).map(m=>`Lote ${esc(m.lote)}${tipoC(m.tipo)}: ${lotePcs(m)}`).join(' · ')}</span>`:'';
   const fp=(D.faltaParte||[]).includes(s.n);
-  const pc=s.pcs?`<div class="pcs${fp?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(parteN(s).toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
+  const pc=s.pcs?`<div class="pcs${fp||antF(s.n)?' falta':''}">${fp?`<span class="fp">Falta el parte de hoy</span>`:''}${antH(s.n)}<span>${Uni(s)} del turno: <strong>${pcsOf(s)??'—'}</strong>${lots}${lotsD}${arts}</span><div class="pbtns"><button class="big" id="pcBtn">Parte de ${esc(parteN(s).toLowerCase())}</button>${(s.extras||[]).map(x=>{const e=extraSec(s,x),n=pcsOf(e);return`<button id="pcEx" data-ex="${esc(x)}">Parte de ${esc(x.toLowerCase())}${n?` (${n})`:''}</button>`}).join('')}</div></div>`:'';
   const pcO=(s.otros||[]).map(o=>{const f=(D.faltaParte||[]).includes(o.n),a=D.piezasArt?.[o.n]||{},t=D.piezas[o.n];
-    return`<div class="pcs${f?' falta':''}">${f?'<span class="fp">Falta el parte de hoy</span>':''}<span>${Uni(o)} de ${esc(o.corto.toLowerCase())}: <strong>${t===undefined?'—':nf(t)}</strong>${Object.keys(a).length?`<span class="lots">${o.arts.filter(x=>x in a).map(x=>`${esc(x)}: ${nf(a[x])}`).join(' · ')}</span>`:''}</span><div class="pbtns"><button class="big" data-pc="${esc(o.n)}">Parte de ${esc(o.corto.toLowerCase())}</button></div></div>`}).join('');
+    return`<div class="pcs${f||antF(o.n)?' falta':''}">${f?'<span class="fp">Falta el parte de hoy</span>':''}${antH(o.n)}<span>${Uni(o)} de ${esc(o.corto.toLowerCase())}: <strong>${t===undefined?'—':nf(t)}</strong>${Object.keys(a).length?`<span class="lots">${o.arts.filter(x=>x in a).map(x=>`${esc(x)}: ${nf(a[x])}`).join(' · ')}</span>`:''}</span><div class="pbtns"><button class="big" data-pc="${esc(o.n)}">Parte de ${esc(o.corto.toLowerCase())}</button></div></div>`}).join('');
   const En=s.ent?(D.entradas?.[s.n]||{lista:[]}):null;
   const entH=En?`<div class="pcs${fp?' falta':''}">${fp?'<span class="fp">Falta apuntar el lote de hoy</span>':''}<span>Lotes de hoy: <strong>${En.lista.length||'—'}</strong></span><div class="pbtns"><button class="big" id="entBtn">Apuntar lote terminado</button></div></div>${En.lista.length?`<div class="obs"><ul>${En.lista.map(x=>`<li><b>Lote ${esc(x.lote)}</b> · ${nf(x.n)} piezas · de ${hm(x.a)} a ${hm(x.b)}${x.prov?` · ${esc(x.prov)}`:''} <button class="oq" data-ent="${esc(x.id)}">Corregir</button></li>`).join('')}</ul></div>`:''}`:'';
   const cm=s.cam?(D.camaras||[]):[];
@@ -436,18 +439,40 @@ function tareaMenu(id){
   show(pname(id)+': ¿a qué tarea va?',`<div class="tasks">${D.tareas.filter(s=>!s.tie||deTie(id)).map(s=>s.subs.length?`<h4>${esc(s.n)}</h4>`+s.subs.map(u=>`<button data-s="${esc(s.n)}" data-u="${esc(u)}">${esc(u)}</button>`).join(''):`<h4>${esc(s.n)}</h4><button data-s="${esc(s.n)}">${esc(s.n)}</button>`).join('')}</div>`);
   $('dB').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)act(...(D.tareas.find(x=>x.n===b.dataset.s&&x.via)?['viajeSale',{ps:[id]}]:['apuntar',{p:id,sec:b.dataset.s,sub:b.dataset.u||null}]),pname(id)+' → '+(b.dataset.u||b.dataset.s),()=>dlg.close())};
 }
+/* Partes de otro día. PD = datos del día que se está rellenando; null = hoy.
+   La fábrica elige entre hoy y el último día trabajado; gerencia, cualquier día. */
+let PD=null;
+const diaL=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}),diaC=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric'});
+const src=()=>PD||D,diaQ=()=>PD?{dia:PD.dia}:{},delDia=()=>PD?' del '+diaC(PD.dia):'';
+const guardaT=()=>PD?'Guardar el del '+esc(diaC(PD.dia)):'Guardar';
+const lotesF=n=>src().lotes?.[n]||[],pcsF=n=>lotesF(n).reduce((a,m)=>a+lotePcs(m),0);
+const diaBar=()=>{const u=D.anterior?.dia,h=hoyStr(),d=PD?PD.dia:h;if(!ger()&&!u)return'';
+  return`<div class="diaB${PD?' otro':''}"><div class="diaF"><button type="button" data-dia="${h}" class="${PD?'':'sel'}">Hoy</button>${ger()?`<label for="pDia">Otro día</label><input type="date" id="pDia" max="${h}" value="${PD?d:''}">`:`<button type="button" data-dia="${u}" class="${PD?'sel':''}">Último día trabajado: ${esc(diaC(u))}</button>`}</div>${PD?`<p><b>Parte del ${esc(diaL(d))}</b></p>`:''}</div>`};
+const parteForm=(s,l,p)=>s.pcs==='lote'?loteForm(s,l||null,p):totalForm(s);
+// Carga el parte de un día. Lo escrito se conserva si en ese día no había nada (por si se empezó en el día equivocado)
+async function parteDe(s,dia,guarda){
+  const val={};if(guarda)$('dB').querySelectorAll('input:not([type=date]),select').forEach(e=>{if(e.id)val[e.id]=e.type==='radio'?e.checked:e.value});
+  let p=null;if(dia&&dia!==hoyStr()){try{p=await call('parteDia',{dia})}catch(e){toast(e.message);if(guarda&&dlg.open&&$('pDia'))$('pDia').value=PD?PD.dia:'';return}if(guarda&&!dlg.open)return}
+  PD=p;parteForm(s);dlg.scrollTop=0;$('dB').scrollTop=0;
+  if(!guarda||(s.pcs!=='lote'&&s.n in(src().piezas||{})))return;
+  let algo=false;for(const id in val){const e=$(id);if(!e||val[id]===''||val[id]===false)continue;if(e.type==='radio')e.checked=val[id];else if(e.tagName!=='SELECT'){e.value=val[id];algo=true}}
+  if(algo&&s.pcs==='lote'){$('dB').dispatchEvent(new Event('input'));$('mLote').dispatchEvent(new Event('change',{bubbles:true}))}
+}
+const diaClic=(e,s)=>{const b=e.target.closest('[data-dia]');if(!b)return false;if(b.dataset.dia!==(PD?PD.dia:hoyStr()))parteDe(s,b.dataset.dia,true);return true};
+const diaCambia=(e,s)=>{if(e.target.id!=='pDia')return false;if(e.target.value)parteDe(s,e.target.value,true);return true};
 function totalForm(s){
   if(s.pcs==='lotes')return lotesForm(s);
-  const art=s.pcs==='art',pa=D.piezasArt?.[s.n]||{},lista=art?s.arts:['Piezas'];
-  const kg=uni(s)==='kilos',tit='Parte de '+parteN(s).toLowerCase(),val=a=>art?(kg?String(pa[a]??'').replace('.',','):pa[a]??''):(D.piezas[s.n]??'');
-  show(tit,`<p class="note" style="margin-top:0">Lo apunta el encargado al final del turno.${art?' Deja en blanco lo que no se haya hecho.':''}</p>${lista.map((a,i)=>`<label for="${kg?'kg':'pc'}${i}">${esc(a)}${kg?' (kilos)':''}</label>${kg?`<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" id="kg${i}" value="${val(a)}">`:`<input type="number" min="0" step="1" inputmode="numeric" id="pc${i}" value="${val(a)}">`}`).join('')}<div class="row"><button class="big" id="savePc">Guardar</button></div>`);
-  $('dB').onclick=e=>{if(e.target.id!=='savePc')return;
+  const art=s.pcs==='art',pa=src().piezasArt?.[s.n]||{},lista=art?s.arts:['Piezas'];
+  const kg=uni(s)==='kilos',tit='Parte de '+parteN(s).toLowerCase(),val=a=>art?(kg?String(pa[a]??'').replace('.',','):pa[a]??''):(src().piezas[s.n]??'');
+  show(tit,`${diaBar()}<p class="note" style="margin-top:0">Lo apunta el encargado al final del turno.${art?' Deja en blanco lo que no se haya hecho.':''}</p>${lista.map((a,i)=>`<label for="${kg?'kg':'pc'}${i}">${esc(a)}${kg?' (kilos)':''}</label>${kg?`<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" id="kg${i}" value="${val(a)}">`:`<input type="number" min="0" step="1" inputmode="numeric" id="pc${i}" value="${val(a)}">`}`).join('')}<div class="row"><button class="big" id="savePc">${guardaT()}</button></div>`);
+  $('dB').onchange=e=>diaCambia(e,s);
+  $('dB').onclick=e=>{if(diaClic(e,s)||e.target.id!=='savePc')return;
     const vals={};
     for(let i=0;i<lista.length;i++){const v=$((kg?'kg':'pc')+i).value.trim();
       if(kg){if(v!==''&&!/^\d{1,6}([.,]\d{1,2})?$/.test(v)){toast(lista[i]+': escribe solo los kilos, por ejemplo 125 o 12,5');return}vals[lista[i]]=v.replace(',','.');continue}
       if(v!==''&&(!Number.isInteger(Number(v))||Number(v)<0)){toast(lista[i]+': pon un número entero de piezas');return}
       vals[lista[i]]=v===''?'':Number(v)}
-    act('piezas',art?{sec:s.n,arts:vals}:{sec:s.n,n:vals.Piezas},tit+' guardado',()=>dlg.close())};
+    act('piezas',{...diaQ(),...(art?{sec:s.n,arts:vals}:{sec:s.n,n:vals.Piezas})},tit+delDia()+' guardado',()=>dlg.close())};
 }
 function lotesForm(s){
   const prev=(D.piezasLote?.[s.n]||[]).map(x=>({lote:x.lote,n:x.n}));
@@ -478,17 +503,17 @@ function lotesForm(s){
     act('piezas',{sec:s.n,lotes:out},out.length?'Parte de '+s.n.toLowerCase()+' guardado: '+out.reduce((a,f)=>a+f.n,0)+' piezas':'Parte de '+s.n.toLowerCase()+' borrado',()=>dlg.close())};
 }
 function loteForm(s,lote,prod){
-  const L=lotesDe(s.n),m=L.find(x=>x.lote===lote&&x.prod===(prod||'')),orig=m?m.lote:null,origProd=m?m.prod:'',v=(t,i)=>m&&m.t[t]?m.t[t][i]||'':'';
+  const L=lotesF(s.n),m=L.find(x=>x.lote===lote&&x.prod===(prod||'')),orig=m?m.lote:null,origProd=m?m.prod:'',v=(t,i)=>m&&m.t[t]?m.t[t][i]||'':'';
   const tipos=s.conTipo?s.subs:[],tit=s.tit||'Parte de '+s.n.toLowerCase();
-  show(m?tit+' · lote '+m.lote:tit+' · nuevo lote',`<label for="mLote">Lote</label><input id="mLote" type="text" maxlength="30" autocomplete="off" value="${esc(m?m.lote:'')}" placeholder="Código del lote">
+  show(m?tit+' · lote '+m.lote:tit+' · nuevo lote',`${diaBar()}<label for="mLote">Lote</label><input id="mLote" type="text" maxlength="30" autocomplete="off" value="${esc(m?m.lote:'')}" placeholder="Código del lote">
    <div id="mProdW" hidden><label for="mProd">Tipo de producto</label><select id="mProd"></select><input id="mProdT" type="text" maxlength="120" placeholder="Tipo de producto" hidden><p class="note" id="mInfo"></p></div>
    ${tipos.length?`<h4 class="lh">Tipo</h4><div class="chk" id="mTipos">${tipos.map((u,i)=>`<label><input type="radio" name="mTipo" id="mTipo${i}" value="${esc(u)}"${m&&m.tipo===u?' checked':''}>${esc(u)}</label>`).join('')}</div>`:''}
    <p class="note">Cada palet son ${PAL} piezas; los incompletos van en «Sueltas».</p>
    <div class="scroll"><table class="mt"><thead><tr><th>Talla</th><th>Palets</th><th>Sueltas</th><th>Piezas</th></tr></thead><tbody>
    ${TALLAS.map(t=>`<tr><td><b>${t}</b></td><td><input type="number" min="0" step="1" inputmode="numeric" id="mp-${t}" value="${v(t,0)}" aria-label="Palets talla ${t}"></td><td><input type="number" min="0" step="1" inputmode="numeric" id="ms-${t}" value="${v(t,1)}" aria-label="Sueltas talla ${t}"></td><td id="mt-${t}">—</td></tr>`).join('')}
    <tr><td>Total lote</td><td></td><td></td><td id="mTot">0</td></tr></tbody></table></div>
-   <div class="row"><button class="big" id="mSave">Guardar</button><button id="mNext">Guardar y otro lote</button>${m?'<button id="mDel" class="danger">Quitar lote</button>':''}</div>
-   ${L.length?`<h4 class="lh">Lotes de hoy · ${pcsOf(s)} piezas</h4><div class="lotes">${L.map(x=>`<button data-lote="${esc(x.lote)}" data-prod="${esc(x.prod)}"${x.lote===orig&&x.prod===origProd?' class="here"':''}>${esc(x.lote)}<small>${x.prod?esc(x.prod)+' · ':''}${x.tipo?esc(x.tipo)+' · ':''}${lotePcs(x)} piezas</small></button>`).join('')}<button data-lote="">+ Nuevo lote</button></div>`:''}`);
+   <div class="row"><button class="big" id="mSave">${guardaT()}</button><button id="mNext">Guardar y otro lote</button>${m?'<button id="mDel" class="danger">Quitar lote</button>':''}</div>
+   ${L.length?`<h4 class="lh">Lotes ${PD?delDia().trim():'de hoy'} · ${pcsF(s.n)} piezas</h4><div class="lotes">${L.map(x=>`<button data-lote="${esc(x.lote)}" data-prod="${esc(x.prod)}"${x.lote===orig&&x.prod===origProd?' class="here"':''}>${esc(x.lote)}<small>${x.prod?esc(x.prod)+' · ':''}${x.tipo?esc(x.tipo)+' · ':''}${lotePcs(x)} piezas</small></button>`).join('')}<button data-lote="">+ Nuevo lote</button></div>`:''}`);
   const read=()=>{const t={};let bad=null;
     for(const k of TALLAS){const a=$('mp-'+k).value.trim(),b=$('ms-'+k).value.trim();
       const pl=a===''?0:Number(a),su=b===''?0:Number(b);
@@ -504,7 +529,7 @@ function loteForm(s,lote,prod){
   const opts=(ls,sel)=>`<option value="">Elige el tipo de producto</option>${ls.map(t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`).join('')}`;
   const buscar=async()=>{const l=$('mLote').value.trim(),n=++pedido;
     if(!l){$('mProdW').hidden=true;C=null;return}
-    let r;try{r=await call('calLote',{lote:l})}catch(e){r={sinConexion:true}}
+    let r;try{r=await call('calLote',{lote:l,...diaQ()})}catch(e){r={sinConexion:true}}
     if(n!==pedido||!$('mProdW'))return;C=r;
     const w=$('mProdW'),sel=$('mProd'),txt=$('mProdT'),cur=(sel.value||txt.value||origProd||'');
     if(r.sinCalidad){w.hidden=true;return}
@@ -516,7 +541,7 @@ function loteForm(s,lote,prod){
     info()};
   if(m)buscar();
   $('dB').oninput=e=>{if(e.target.id!=='mLote'&&e.target.name!=='mTipo'&&e.target.id!=='mProdT')calc()};
-  $('dB').onchange=e=>{if(e.target.id==='mLote')buscar();if(e.target.id==='mProd')info()};
+  $('dB').onchange=e=>{if(diaCambia(e,s))return;if(e.target.id==='mLote')buscar();if(e.target.id==='mProd')info()};
   const save=async next=>{
     const l=$('mLote').value.trim(),{t,bad}=read();
     if(!l){toast('Escribe el lote');$('mLote').focus();return}
@@ -527,12 +552,12 @@ function loteForm(s,lote,prod){
     if(tipos.length&&!tipo){toast('Elige el tipo: '+tipos.join(' o '));return}
     if(bad){toast('Talla '+bad+': pon números enteros');return}
     if(!Object.keys(t).length){toast('Pon al menos un palet o una pieza suelta');return}
-    const ok=await act('lote',{sec:s.n,lote:l,orig,origProd,prod:prodV,tl:t,tipo},'Lote '+l+' guardado: '+lotePcs({t})+' piezas');
-    if(ok)next?loteForm(s,null):dlg.close()};
-  $('dB').onclick=async e=>{const id=e.target.id;
+    const ok=await act('lote',{...diaQ(),sec:s.n,lote:l,orig,origProd,prod:prodV,tl:t,tipo},'Lote '+l+delDia()+' guardado: '+lotePcs({t})+' piezas');
+    if(ok)next?parteDe(s,PD?.dia):dlg.close()};
+  $('dB').onclick=async e=>{const id=e.target.id;if(diaClic(e,s))return;
     if(id==='mSave')save(false);
     else if(id==='mNext')save(true);
-    else if(id==='mDel'){if(await act('loteQuitar',{sec:s.n,lote:orig,prod:origProd},'Lote '+orig+' quitado'))loteForm(s,null)}
+    else if(id==='mDel'){if(await act('loteQuitar',{...diaQ(),sec:s.n,lote:orig,prod:origProd},'Lote '+orig+' quitado'))parteDe(s,PD?.dia)}
     else{const b=e.target.closest('[data-lote]');if(b)loteForm(s,b.dataset.lote||null,b.dataset.prod||'')}};
 }
 function obsForm(s){
@@ -895,9 +920,10 @@ $('board').addEventListener('click',e=>{
   const cq=e.target.closest('[data-camq]');if(cq){camQuita(cq.dataset.camq);return}
   if(e.target.id==='obsBtn'){obsForm(D.tareas.find(x=>x.n===sec));return}
   const oq=e.target.closest('[data-obs]');if(oq){act('obsQuitar',{id:oq.dataset.obs},'Observación quitada');return}
-  const po=e.target.closest('[data-pc]');if(po){totalForm(D.tareas.flatMap(partesS).find(x=>x.n===po.dataset.pc));return}
-  if(e.target.id==='pcBtn'){const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
-  const ex=e.target.closest('[data-ex]');if(ex){loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
+  const pa=e.target.closest('[data-ant]');if(pa){parteDe(D.tareas.flatMap(partesS).find(x=>x.n===pa.dataset.ant),D.anterior.dia);return}
+  const po=e.target.closest('[data-pc]');if(po){PD=null;totalForm(D.tareas.flatMap(partesS).find(x=>x.n===po.dataset.pc));return}
+  if(e.target.id==='pcBtn'){PD=null;const s=D.tareas.find(x=>x.n===sec);s.pcs==='lote'?loteForm(s,null):totalForm(s);return}
+  const ex=e.target.closest('[data-ex]');if(ex){PD=null;loteForm(extraSec(D.tareas.find(x=>x.n===sec),ex.dataset.ex),null);return}
   if(e.target.id==='entBtn'){entForm(D.tareas.find(x=>x.n===sec));return}
   const en=e.target.closest('[data-ent]');if(en){entForm(D.tareas.find(x=>x.n===sec),en.dataset.ent);return}
   if(e.target.id==='viaBtn'){pickName(sec,null);return}
